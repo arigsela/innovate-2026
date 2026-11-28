@@ -14,18 +14,24 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
-const PORT = Number(process.env.LAB_PORT || 4173);
+// A scenario is a folder with a scenario.json: the request, the rules file and the checks.
+// This folder is the House Cup scoreboard. ../prompt-lab-invoice is another.
+const SCEN_DIR = path.resolve(process.env.LAB_SCENARIO || HERE);
+const SCEN = JSON.parse(fs.readFileSync(path.join(SCEN_DIR, 'scenario.json'), 'utf8'));
+const inScenario = (p) => path.resolve(SCEN_DIR, p);
+const PORT = Number(process.env.LAB_PORT || SCEN.port || 4173);
 const MODEL = process.env.LAB_MODEL || 'claude-haiku-5-5';
 const EFFORT = process.env.LAB_EFFORT || 'low';
 const MAX_SECONDS = Number(process.env.LAB_MAX_SECONDS || 300);
 const MAX_RUNNING = 4;
-const RULES_FILE = path.join(REPO, 'run3-better-harness', 'rules-file.md');
-const TESTS = path.join(REPO, '_orchestrator', 'run_tests.mjs');
+const RULES_FILE = inScenario(SCEN.rulesFile);
+const REQUEST_FILE = inScenario(SCEN.requestFile);
+const TESTS = inScenario(SCEN.checks);
 
 // Runs live under the home folder, not a temp folder: Claude Code does not load a CLAUDE.md
 // from a temp folder, and not in this repo, which has its own CLAUDE.md and git history.
 const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-const WORK = process.env.LAB_WORK || path.join(os.homedir(), 'prompt-lab-runs', stamp);
+const WORK = process.env.LAB_WORK || path.join(os.homedir(), 'prompt-lab-runs', `${SCEN.id}-${stamp}`);
 fs.mkdirSync(WORK, { recursive: true });
 const SETTINGS = path.join(WORK, 'clean-settings.json');
 const home = os.homedir();
@@ -76,7 +82,7 @@ function startRun(prompt, rules) {
   const args = ['--setting-sources', 'project', '--strict-mcp-config', '--settings', SETTINGS, '--model', MODEL, '--effort', EFFORT,
     '--permission-mode', 'acceptEdits', '--output-format', 'stream-json', '--verbose', '--include-partial-messages'];
   // The rules file asks the agent to run its own tests, so that one command is allowed, as in run 3.
-  if (rules) args.push('--allowedTools', 'Bash(node test_scoreboard.js)');
+  if (rules && SCEN.allowedCommand) args.push('--allowedTools', `Bash(${SCEN.allowedCommand})`);
   args.push('-p', prompt);
   const child = spawn('claude', args, { cwd: dir, env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   run.child = child;
@@ -187,7 +193,7 @@ function startRun(prompt, rules) {
   return run;
 }
 
-// Runs the same checks as the recorded runs: 8 from the request, 6 from the school's rules.
+// Runs the scenario's checks on the page: some from the full request, some from the rules file.
 function score(run) {
   run.phase('check');
   send({ type: 'scoring', n: run.n });
@@ -231,7 +237,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/') return sendFile(res, path.join(HERE, 'public'), 'index.html');
     if (req.method === 'GET' && p.startsWith('/fonts/')) return sendFile(res, path.join(REPO, 'assets', 'fonts'), p.slice(7));
     if (req.method === 'GET' && p === '/api/info') {
-      return json(res, 200, { model: MODEL, effort: EFFORT, work: WORK.replace(home, '~'), rules: fs.readFileSync(RULES_FILE, 'utf8'), presets: presets() });
+      return json(res, 200, { title: SCEN.title, labels: SCEN.labels, model: MODEL, effort: EFFORT, work: WORK.replace(home, '~'), rules: fs.readFileSync(RULES_FILE, 'utf8'), presets: presets() });
     }
     if (req.method === 'GET' && p === '/api/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
@@ -269,11 +275,11 @@ const server = http.createServer(async (req, res) => {
 
 // Ready-made requests, built from the real request file, so nothing has to be typed from memory.
 function presets() {
-  const lines = fs.readFileSync(path.join(REPO, 'run2-better-prompt', 'prompt-2.md'), 'utf8').trimEnd().split('\n');
+  const lines = fs.readFileSync(REQUEST_FILE, 'utf8').trimEnd().split('\n');
   const does = lines.indexOf('What it does:'), rules = lines.indexOf('Rules:'), example = lines.findIndex((l) => l.startsWith('Example:'));
   const part = (a, b) => lines.slice(a, b).join('\n').trim();
   return [
-    { name: 'Eight words', text: 'make a scoreboard web page for spirit week' },
+    { name: 'Eight words', text: SCEN.oneLine },
     { name: 'What it does', text: `${lines[0]}\n\n${part(does, rules)}` },
     { name: 'What it does + rules', text: `${lines[0]}\n\n${part(does, rules)}\n\n${part(rules, example)}` },
     { name: 'The full request', text: lines.join('\n') },
@@ -281,7 +287,7 @@ function presets() {
 }
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Prompt Lab: http://127.0.0.1:${PORT}`);
+  console.log(`${SCEN.title}: http://127.0.0.1:${PORT}`);
   console.log(`Model ${MODEL}, effort ${EFFORT}. Runs are saved in ${WORK}`);
 });
 process.on('SIGINT', () => { for (const r of runs) if (r.child) r.child.kill('SIGTERM'); process.exit(0); });

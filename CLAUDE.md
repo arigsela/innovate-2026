@@ -22,7 +22,7 @@ If one of these looks wrong, say so and leave it. Do not fix a bug in a run's pa
 ## What you may change
 
 `slides.html`, `demo.html`, `README.md`, `RESULTS.md`, `mystery-button/README.md`, this file,
-the scripts in `_orchestrator/`, everything in `prompt-lab/`, and in `prod-feature-example/`
+the scripts in `_orchestrator/`, everything in `prompt-lab/` and `prompt-lab-invoice/`, and in `prod-feature-example/`
 the `slides.html`, the `README.md` and the `scorer/`.
 
 - Numbers in `slides.html`, `demo.html` and `README.md` come from `RESULTS.md`. Do not state

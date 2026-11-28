@@ -1,0 +1,14 @@
+{
+  "id": "house-cup",
+  "title": "Prompt Lab",
+  "port": 4173,
+  "oneLine": "make a scoreboard web page for spirit week",
+  "requestFile": "../run2-better-prompt/prompt-2.md",
+  "rulesFile": "../run3-better-harness/rules-file.md",
+  "checks": "../_orchestrator/run_tests.mjs",
+  "allowedCommand": "node test_scoreboard.js",
+  "labels": {
+    "request": "FROM THE REQUEST",
+    "rules": "THE SCHOOL'S OWN RULES"
+  }
+}

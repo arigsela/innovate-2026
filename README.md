@@ -59,6 +59,7 @@ at home with the worksheet in `mystery-button/README.md`.
 | `docs/instructions.md` | The brief given to the agent that set up, ran and tested everything. |
 | `_orchestrator/` | The scripts that ran and tested the tries, and the list of checks (`test-checks.md`). |
 | `prompt-lab/` | A tool for prompting live in front of a class: type a request, watch a real Claude Code session build the page, compare versions. Needs Node, internet and a Claude login. |
+| `prompt-lab-invoice/` | The same lab with a business task: an invoice builder, where the company's tax rate and rounding rule are in the rules file. |
 | `prod-feature-example/` | A second, more technical workshop: one task in an existing project, with and without project documents. It has its own `slides.html` and `README.md`. |
 | `archive/grade-checker/` | An earlier version of the demo with a different app. |
 | `assets/fonts/` | The fonts `slides.html` uses, so that it works offline. |

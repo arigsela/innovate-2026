@@ -1,0 +1,11 @@
+{
+  "name": "prompt-lab-invoice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prompt Lab with a business task: an invoice builder for a small shop.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "LAB_SCENARIO=. node ../prompt-lab/server.mjs"
+  }
+}

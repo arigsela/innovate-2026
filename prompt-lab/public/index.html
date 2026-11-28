@@ -130,7 +130,7 @@ footer:empty::before { content: 'Every run becomes a version here. Click one to 
 <body>
 <div id="app">
   <header>
-    <h1>Prompt Lab</h1>
+    <h1 id="title">Prompt Lab</h1>
     <span class="chip" id="model"></span>
     <span class="chip" id="state">READY</span>
     <div class="sizer" title="Text size for the lab. It is remembered."><span>TEXT</span><button id="z-down">−</button><button id="z-up">+</button><span style="margin-left:.8em">PAGE</span><button id="p-down" title="Zoom the built page out">−</button><button id="p-up" title="Zoom the built page in">+</button></div>
@@ -205,6 +205,7 @@ let compare = 0;          // a second version shown beside it, or 0
 let watching = 0;         // the version whose live stream is on screen
 let rulesOn = false;
 let checksOpen = false;
+let labels = { request: 'FROM THE REQUEST', rules: 'FROM THE RULES FILE' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // The agent answers in Markdown. Show its bold and its code marks, and nothing else.
 const rich = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
@@ -223,6 +224,8 @@ for (const [id, key, step] of [['z-down', 'zoom', -0.1], ['z-up', 'zoom', 0.1], 
 /* === SET UP === */
 fetch('/api/info').then((r) => r.json()).then((info) => {
   $('model').textContent = `${info.model} · effort ${info.effort}`.toUpperCase();
+  if (info.title) { $('title').textContent = info.title; document.title = info.title; }
+  if (info.labels) labels = info.labels;
   for (const p of info.presets) { const o = document.createElement('option'); o.value = p.text; o.textContent = p.name; $('presets').appendChild(o); }
   $('rules').title = 'Puts this file in the project folder as CLAUDE.md:\n\n' + info.rules.slice(0, 700) + '…';
 });
@@ -361,7 +364,7 @@ function drawChecks() {
   const r = runs.get(selected), box = $('checks');
   if (!checksOpen || !r || !r.score || r.score.failed) { box.innerHTML = checksOpen && r && r.score && r.score.failed ? '<div class="sep">THE CHECKS COULD NOT RUN</div>' : ''; return; }
   const row = (c) => `<div class="c ${c.verdict}" title="${esc(c.why).replace(/"/g, '&quot;')}">${c.id}. ${esc(c.title)}</div>`;
-  box.innerHTML = '<div class="sep">FROM THE REQUEST</div>' + r.score.checks.filter((c) => c.kind === 'prompt').map(row).join('') + '<div class="sep">THE SCHOOL\'S OWN RULES</div>' + r.score.checks.filter((c) => c.kind !== 'prompt').map(row).join('');
+  box.innerHTML = `<div class="sep">${esc(labels.request)}</div>` + r.score.checks.filter((c) => c.kind === 'prompt').map(row).join('') + `<div class="sep">${esc(labels.rules)}</div>` + r.score.checks.filter((c) => c.kind !== 'prompt').map(row).join('');
 }
 
 /* === THE VERSION STRIP === */
@@ -371,7 +374,7 @@ function pips(r) {
   if (!r.score) return '<span class="pips">checking…</span>';
   if (r.score.failed) return '<span class="pips">checks did not run</span>';
   const row = (n, of, cls) => Array.from({ length: of }, (_, i) => `<span class="pip ${cls}${i < n ? ' on' : ''}"></span>`).join('');
-  return `<span class="pips" title="Green: checks from the request. Orange: the school's own rules.">${row(r.score.prompt[0], r.score.prompt[1], '')}<span class="gap"></span>${r.score.school ? row(r.score.school[0], r.score.school[1], 'sch') : ''}</span>`;
+  return `<span class="pips" title="Green: checks from the full request. Orange: checks from the rules file.">${row(r.score.prompt[0], r.score.prompt[1], '')}<span class="gap"></span>${r.score.school ? row(r.score.school[0], r.score.school[1], 'sch') : ''}</span>`;
 }
 function drawVersions() {
   $('versions').innerHTML = [...runs.values()].map((r) => `<div class="ver${r.n === selected ? ' sel' : ''}${r.n === compare ? ' cmp' : ''}" data-n="${r.n}" role="button" tabindex="0">

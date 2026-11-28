@@ -1,0 +1,14 @@
+{
+  "id": "invoice",
+  "title": "Prompt Lab · Invoices",
+  "port": 4174,
+  "oneLine": "make an invoice page for our bike shop",
+  "requestFile": "request.md",
+  "rulesFile": "rules-file.md",
+  "checks": "checks.mjs",
+  "allowedCommand": "node test_invoice.js",
+  "labels": {
+    "request": "FROM THE REQUEST",
+    "rules": "THE COMPANY'S OWN RULES"
+  }
+}

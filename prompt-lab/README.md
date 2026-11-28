@@ -65,6 +65,14 @@ other kind of page they mean nothing.
 
 Every request, answer and page is kept in that folder until you delete it.
 
+## Other tasks
+
+The server reads its task from a `scenario.json`: the request, the rules file, the checks
+and the port. This folder holds the House Cup scoreboard. `../prompt-lab-invoice/` holds an
+invoice builder, and starts this same server with `LAB_SCENARIO` pointing at its folder.
+A request file needs the headings `What it does:`, `Rules:` and a line starting `Example:`,
+because `Start from…` builds its steps from them.
+
 ## Settings
 
 | Variable | Default | What it sets |

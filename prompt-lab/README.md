@@ -1,0 +1,78 @@
+# Prompt Lab
+
+A small tool for teaching prompting live. Type a request, press Run, and a real Claude
+Code session builds the page while the room watches. Change the request, run again, and
+compare the versions side by side.
+
+## Start it
+
+```sh
+cd _orchestrator && npm ci     # once: the checks need playwright-core
+cd ../prompt-lab && npm start
+```
+
+Then open http://127.0.0.1:4173 in Chrome. It needs:
+
+- Node 22 or newer, and Google Chrome (the checks drive it).
+- Claude Code, logged in: run `claude` once in a terminal to check. The lab needs internet.
+
+The lab itself has no dependencies.
+
+## The screen
+
+| Part | What it shows |
+| --- | --- |
+| 1 · The request | The box you type in. Under it, what changed since the last version. `Start from…` puts a ready-made request in the box. `Rules file` puts the school's rules in the project folder as `CLAUDE.md` |
+| 2 · The AI, live | Each step as it happens, the code as it is written, then the agent's answer |
+| 3 · The page it built | The real page. `Checks` lists the 14 checks for the version on screen |
+| The strip at the bottom | One card per run. Green squares: the 8 checks from the full request. Orange squares: the school's 6 rules |
+
+- **Run:** the button, or Cmd/Ctrl+Enter. Up to four runs can go at once, so two students'
+  requests can race.
+- **Show a version:** click its card. **Compare two:** Shift-click a second card.
+- **Go back:** `edit this request` on a card puts that request in the box again.
+
+## What a run is
+
+Each run starts `claude` in a new empty folder under `~/prompt-lab-runs/`, with the
+presenter's own rules, skills, hooks and MCP servers switched off. This is the
+`CLEAN_CLAUDE` command from `../docs/instructions.md`, with the model set to
+`claude-haiku-5-5` and effort `low`. The agent may write files in its folder. It may run
+one command, `node test_scoreboard.js`, and only when the rules file is on.
+
+When a run ends, the lab runs `../_orchestrator/run_tests.mjs --fast` on the page: the same
+14 checks as the recorded runs. They are written for the House Cup scoreboard. For any
+other kind of page they mean nothing.
+
+Every request, answer and page is kept in that folder until you delete it.
+
+## Settings
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `LAB_MODEL` | `claude-haiku-5-5` | The model |
+| `LAB_EFFORT` | `low` | Effort. `medium` took about twice as long in one test |
+| `LAB_PORT` | `4173` | The port |
+| `LAB_MAX_SECONDS` | `300` | A run is stopped after this long |
+| `LAB_WORK` | `~/prompt-lab-runs/<start time>` | Where runs are kept. Not a temp folder: Claude Code does not load a `CLAUDE.md` from one |
+
+## How fast it was
+
+Measured on 2026-11-27, one run each:
+
+| Request | Rules file | Seconds | Checks from the request | School rules |
+| --- | --- | --- | --- | --- |
+| Eight words | off | 18 | 0 of 8 | 1 of 6 |
+| What it does + rules | off | 17 | 8 of 8 | 1 of 6 |
+| What it does + rules | on | 61 | 8 of 8 | 6 of 6 |
+
+The checks add about 16 seconds after each run. A live run can differ from these every
+time: that is what the lab is for.
+
+## Before a session
+
+- Run `claude auth login` if the login is close to its end date. A run fails without it.
+- Do one run before the class arrives, to see that everything is connected.
+- The server listens on this computer only. Other devices cannot reach it.
+- Anything typed into the box is sent to the model, and the agent can write files in its
+  run folder. Do not type anything private.

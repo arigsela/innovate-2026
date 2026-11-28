@@ -92,6 +92,7 @@ The scores are the same as run 2 with `claude-fable-5-2`. On this request the 14
 - **Small-model run, attempt 1, fix 2.** The message the orchestrator sent said the page had no Award buttons. That was wrong: only the number box was missing. See that attempt's `notes.md`.
 - **Run 3 permissions.** Allowed: `node test_scoreboard.js`. Declined: anything that read or wrote outside the attempt folder (the Chrome application folder, scripts in the session scratchpad, the real Chrome browser, a local web server). After each decline the agent asked what to do, and got only the fixed answer from the brief.
 - **Test script fix.** The first version of `run_tests.mjs` counted numbers inside an error message as points and failed check 5 for run 2. It was corrected before any result here was recorded.
+- **Test script fix, 2026-11-27.** `run_tests.mjs` typed into the first box in a house, even a hidden one, and lost track of the points when a page redrew a house. Both are fixed, and a `--fast` option was added for `prompt-lab/`. Thirteen recorded pages were tested again: the nine in the table above scored the same as before.
 - **Run 1 prompt.** The one-line prompt does not say "house". That was a choice: it is what a quick first ask looks like. A prompt that named houses could have scored differently.
 
 ## Uncertainties

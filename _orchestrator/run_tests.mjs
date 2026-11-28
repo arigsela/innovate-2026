@@ -1,5 +1,5 @@
 // Test one attempt's scoreboard page against the 14 checks in test-checks.md.
-// Usage: node run_tests.mjs <attempt-folder> [page-file] [--prompt-only] [--suffix NAME]
+// Usage: node run_tests.mjs <attempt-folder> [page-file] [--prompt-only] [--fast] [--suffix NAME]
 // Writes test-results.md, test-results.json and screenshots/check-NN.png into the attempt folder
 // (or test-results-NAME.* and screenshots-NAME/ with --suffix).
 // It only reads the page. It never changes a model's files.
@@ -13,6 +13,7 @@ const { chromium } = require('playwright-core');
 
 const args = process.argv.slice(2);
 const promptOnly = args.includes('--prompt-only');
+const fast = args.includes('--fast');
 const si = args.indexOf('--suffix');
 const suffix = si >= 0 ? args[si + 1] : '';
 const pos = args.filter((a, i) => !a.startsWith('--') && !(si >= 0 && i === si + 1));
@@ -76,13 +77,26 @@ function readPage({ colours, track }) {
       if (/\d/.test(n.textContent)) paths.push([all.indexOf(pe), [...pe.childNodes].indexOf(n)]);
     }
     let nums = text.match(/-?\d+(\.\d+)?/g) || [];
-    if (track && track[i]) {
-      const got = track[i].map(([e, c]) => { const el = e < 0 ? bl : all[e]; const n = el && el.childNodes[c]; return n && n.nodeType === 3 ? n.textContent : null; });
+    if (track && track[i] && track[i].count !== all.length) {
+      // The page redrew this house (for example it added a Leader badge), so the remembered
+      // places no longer point at the same text. Read the numbers that stand alone instead.
+      const alone = [];
+      const w2 = document.createTreeWalker(bl, NodeFilter.SHOW_TEXT);
+      while (w2.nextNode()) {
+        const n = w2.currentNode, pe = n.parentElement;
+        if (!pe || pe.closest('button, select, script, style') || !visible(pe)) continue;
+        const m = /^\s*(-?\d+(?:\.\d+)?)\s*(points?|pts?)?\s*$/i.exec(n.textContent);
+        if (m) alone.push(m[1]);
+      }
+      if (alone.length) nums = alone;
+    } else if (track && track[i]) {
+      const got = track[i].paths.map(([e, c]) => { const el = e < 0 ? bl : all[e]; const n = el && el.childNodes[c]; return n && n.nodeType === 3 ? n.textContent : null; });
       if (!got.includes(null)) nums = got.join(' ').match(/-?\d+(\.\d+)?/g) || [];
     }
     return {
       text,
       paths,
+      count: all.length,
       nums,
       leader: /leader/i.test(text),
       tied: /\btied?\b/i.test(text),
@@ -121,7 +135,9 @@ function doAction({ house, what }) {
   const inside = buttons.filter((b) => p.contains(b));
   if (what === 'tagbox') {
     document.querySelectorAll('[data-orch-box]').forEach((e) => e.removeAttribute('data-orch-box'));
-    const box = p.querySelector('input[type=number], input[type=text], input:not([type])');
+    // A page can hold other boxes too, such as a hidden one for renaming a house.
+    const boxes = [...p.querySelectorAll('input[type=number], input[type=text], input:not([type])')].filter(visible);
+    const box = boxes.find((e) => e.type === 'number') || boxes[0];
     if (!box) return 'no number box in house ' + (house + 1);
     box.setAttribute('data-orch-box', '1');
     return 'ok';
@@ -139,6 +155,7 @@ const results = [];
 async function check(id, kind, title, width, fn) {
   const context = await browser.newContext({ viewport: { width, height: 800 } });
   const page = await context.newPage();
+  if (fast) page.setDefaultTimeout(4000);
   const dialogs = [];
   const errors = [];
   page.on('dialog', async (d) => { dialogs.push(d.message()); await d.dismiss().catch(() => {}); });
@@ -149,7 +166,7 @@ async function check(id, kind, title, width, fn) {
     track: null,
     async read(colours) {
       const r = await page.evaluate(readPage, { colours: colours || null, track: t.track });
-      if (!t.track) t.track = r.houses.map((h) => h.paths);
+      if (!t.track) t.track = r.houses.map((h) => ({ paths: h.paths, count: h.count }));
       return r;
     },
     async click(house, what, times = 1) {

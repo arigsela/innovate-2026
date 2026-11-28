@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Lab</title>
+<!--
+  Prompt Lab. Start it with `npm start` in this folder and open the address it prints.
+  Type a request, press Run, and a real Claude Code session builds the page while the room watches.
+  Keys: Cmd/Ctrl+Enter = run. Click a version to show it. Shift-click a second one to compare.
+-->
+<style>
+/* === FONTS (served from ../assets/fonts, so the lab needs no font download) === */
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(/fonts/Inter-1.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url(/fonts/JetBrainsMono-1.woff2) format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url(/fonts/SpaceGrotesk-1.woff2) format('woff2'); }
+
+/* === PAGE: one screen, no scrolling. Sizes follow the window so it fills a projector. === */
+:root { --ink: #0A0E1C; --panel: #131A2E; --line: #2B3757; --text: #F6F3EC; --soft: #9BA6C2; --accent: #FF8A3D; --good: #5BE08A; --bad: #FF6B6B; --u: clamp(10px, 0.83vw, 18px); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font: 400 calc(var(--u) * 1.45) / 1.4 'Inter', Arial, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+#app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 1.4); }
+
+/* === TOP BAR === */
+header { display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
+header h1 { font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; background: linear-gradient(92deg, #fff 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chip { font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; letter-spacing: .08em; padding: .45em 1em; border-radius: 999px; border: 2px solid var(--line); color: var(--soft); white-space: nowrap; }
+.chip.live { border-color: var(--accent); color: var(--accent); }
+#clock { margin-left: auto; font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: right; }
+#clock small { font-size: .45em; color: var(--soft); font-weight: 600; margin-left: .3em; }
+
+/* === THREE PANELS === */
+main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 24fr) minmax(0, 46fr); gap: calc(var(--u) * 1.1); min-height: 0; }
+.panel { background: var(--panel); border: 2px solid var(--line); border-radius: calc(var(--u) * 1.2); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.panel > .head { display: flex; align-items: center; gap: .8em; padding: .65em 1em; border-bottom: 2px solid var(--line); font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; letter-spacing: .12em; color: var(--accent); }
+.panel > .head .right { margin-left: auto; display: flex; gap: .5em; align-items: center; letter-spacing: 0; }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* === 1. THE REQUEST === */
+#prompt { flex: 1; min-height: 0; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); padding: 1em; font: 400 calc(var(--u) * 1.5) / 1.5 'JetBrains Mono', 'Courier New', monospace; }
+#prompt::placeholder { color: #5B6686; }
+#changes { max-height: 28%; overflow: auto; border-top: 2px solid var(--line); padding: .6em 1em; font: 400 calc(var(--u) * 1.15) / 1.45 'JetBrains Mono', 'Courier New', monospace; white-space: pre-wrap; }
+#changes:empty { display: none; }
+#changes .add { color: var(--good); }
+#changes .del { color: var(--bad); text-decoration: line-through; opacity: .8; }
+#changes .t { color: var(--soft); font-family: 'Space Grotesk', Arial, sans-serif; letter-spacing: .1em; font-size: .85em; }
+.controls { display: flex; flex-wrap: wrap; gap: .6em; align-items: center; padding: .8em 1em; border-top: 2px solid var(--line); }
+.btn { padding: .5em 1em; border-radius: 999px; border: 2px solid var(--line); background: #1B2540; font: 600 calc(var(--u) * 1.2) 'Space Grotesk', Arial, sans-serif; }
+.btn:hover { border-color: var(--soft); }
+.btn.on { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+#run { margin-left: auto; padding: .55em 1.5em; font-size: calc(var(--u) * 1.6); background: var(--accent); border-color: var(--accent); color: var(--ink); }
+#run:hover { background: #FFB27A; }
+#presets { background: #1B2540; color: var(--text); border: 2px solid var(--line); border-radius: 999px; padding: .5em .9em; font: 600 calc(var(--u) * 1.2) 'Space Grotesk', Arial, sans-serif; }
+#message { width: 100%; color: var(--bad); font-size: calc(var(--u) * 1.15); }
+#message:empty { display: none; }
+
+/* === 2. THE AGENT, LIVE === */
+#steps { padding: .7em 1em; display: flex; flex-direction: column; gap: .25em; font: 500 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; max-height: 26%; overflow: auto; }
+#steps:empty::before { content: 'Press Run. What the agent does shows up here as it happens.'; color: #5B6686; font-family: 'Inter', Arial, sans-serif; font-weight: 400; }
+#steps .s { display: flex; gap: .6em; align-items: baseline; color: var(--soft); }
+#steps .s::before { content: '✓'; color: var(--good); }
+#steps .s.now { color: var(--text); }
+#steps .s.now::before { content: '●'; color: var(--accent); animation: pulse 900ms infinite alternate; }
+@keyframes pulse { to { opacity: .25; } }
+#code { flex: 1; min-height: 0; overflow: hidden; margin: 0 1em; padding: .7em .9em; background: #070A14; border: 2px solid var(--line); border-radius: calc(var(--u) * .8); font: 400 calc(var(--u) * .95) / 1.45 'JetBrains Mono', 'Courier New', monospace; color: #B9C6E6; white-space: pre-wrap; word-break: break-all; display: flex; flex-direction: column; justify-content: flex-end; }
+#code:empty { display: none; }
+#say { max-height: 34%; overflow: auto; padding: .8em 1em; font-size: calc(var(--u) * 1.2); line-height: 1.45; white-space: pre-wrap; color: #DCE3F3; }
+#say:empty { display: none; }
+#say b { color: #fff; }
+#say code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: .9em; color: var(--accent); }
+
+/* === 3. THE PAGE === */
+#stage { flex: 1; min-height: 0; display: flex; gap: 2px; background: var(--line); }
+.view { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; position: relative; }
+.view .tag { position: absolute; left: .6em; top: .6em; z-index: 2; background: var(--ink); color: var(--text); border: 2px solid var(--accent); border-radius: 999px; padding: .2em .8em; font: 700 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; }
+.view iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+.view .empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2em; background: #0D1324; color: #5B6686; font-size: calc(var(--u) * 1.5); }
+#checks { max-height: 34%; overflow: auto; border-top: 2px solid var(--line); background: var(--panel); padding: .5em 1em; font-size: calc(var(--u) * 1.1); display: grid; grid-template-columns: 1fr 1fr; gap: .15em 1.6em; }
+#checks:empty { display: none; }
+#checks .c { display: flex; gap: .5em; align-items: baseline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#checks .PASS::before { content: '✓'; color: var(--good); font-weight: 700; }
+#checks .FAIL::before { content: '✗'; color: var(--bad); font-weight: 700; }
+#checks .CHECK::before { content: '?'; color: #FFD23F; font-weight: 700; }
+#checks .sep { grid-column: 1 / -1; color: var(--soft); font: 600 .85em 'Space Grotesk', Arial, sans-serif; letter-spacing: .1em; margin-top: .3em; }
+
+/* === VERSIONS === */
+footer { display: flex; gap: calc(var(--u) * 1); overflow-x: auto; min-height: calc(var(--u) * 8.4); align-items: stretch; }
+footer:empty::before { content: 'Every run becomes a version here. Click one to show it. Shift-click a second one to compare.'; color: #5B6686; align-self: center; }
+.ver { flex: none; width: calc(var(--u) * 22); text-align: left; background: var(--panel); border: 2px solid var(--line); border-radius: calc(var(--u) * 1); padding: .6em .8em; display: flex; flex-direction: column; gap: .3em; }
+.ver.sel { border-color: var(--accent); }
+.ver.cmp { border-color: #35D0E6; }
+.ver .top { display: flex; align-items: baseline; gap: .6em; font: 700 calc(var(--u) * 1.7) 'Space Grotesk', Arial, sans-serif; }
+.ver .top .t { font-size: .62em; color: var(--soft); font-weight: 600; margin-left: auto; }
+.ver .p { font: 400 calc(var(--u) * .95) 'JetBrains Mono', 'Courier New', monospace; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pips { display: flex; gap: .22em; align-items: center; font: 600 calc(var(--u) * 1) 'Space Grotesk', Arial, sans-serif; color: var(--soft); }
+.pip { width: 1em; height: 1em; border-radius: .25em; border: 2px solid var(--line); }
+.pip.on { background: var(--good); border-color: var(--good); }
+.pip.sch.on { background: var(--accent); border-color: var(--accent); }
+.pips .gap { width: .5em; }
+.ver .use { align-self: flex-start; font: 600 calc(var(--u) * .9) 'Space Grotesk', Arial, sans-serif; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Prompt Lab</h1>
+    <span class="chip" id="model"></span>
+    <span class="chip" id="state">READY</span>
+    <div id="clock">0<small>s</small></div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="head">1 · THE REQUEST</div>
+      <div class="body">
+        <textarea id="prompt" spellcheck="false" placeholder="Type what you want the AI to build…"></textarea>
+        <div id="changes"></div>
+        <div class="controls">
+          <select id="presets" title="Put a ready-made request in the box"><option value="">Start from…</option></select>
+          <button class="btn" id="rules" title="Put the school's rules file in the project folder">Rules file: off</button>
+          <button class="btn" id="run" title="Cmd or Ctrl + Enter">Run ▶</button>
+          <div id="message"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="head">2 · THE AI, LIVE <span class="right"><button class="btn" id="stop" hidden>Stop</button></span></div>
+      <div class="body">
+        <div id="steps"></div>
+        <div id="code"></div>
+        <div id="say"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="head">3 · THE PAGE IT BUILT <span class="right"><button class="btn" id="reload">Reload ↻</button><button class="btn" id="open">Open ↗</button><button class="btn" id="showchecks">Checks</button></span></div>
+      <div class="body">
+        <div id="stage"></div>
+        <div id="checks"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="versions"></footer>
+</div>
+
+<script>
+/* === STATE === */
+const $ = (id) => document.getElementById(id);
+const runs = new Map();   // version number -> what the server knows about it
+let selected = 0;         // the version shown
+let compare = 0;          // a second version shown beside it, or 0
+let watching = 0;         // the version whose live stream is on screen
+let rulesOn = false;
+let checksOpen = false;
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+// The agent answers in Markdown. Show its bold and its code marks, and nothing else.
+const rich = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+/* === SET UP === */
+fetch('/api/info').then((r) => r.json()).then((info) => {
+  $('model').textContent = `${info.model} · effort ${info.effort}`.toUpperCase();
+  for (const p of info.presets) { const o = document.createElement('option'); o.value = p.text; o.textContent = p.name; $('presets').appendChild(o); }
+  $('rules').title = 'Puts this file in the project folder as CLAUDE.md:\n\n' + info.rules.slice(0, 700) + '…';
+});
+$('presets').addEventListener('change', (e) => { if (e.target.value) { $('prompt').value = e.target.value; drawChanges(); } e.target.value = ''; $('prompt').focus(); });
+$('rules').addEventListener('click', () => { rulesOn = !rulesOn; $('rules').classList.toggle('on', rulesOn); $('rules').textContent = `Rules file: ${rulesOn ? 'on' : 'off'}`; });
+$('prompt').addEventListener('input', drawChanges);
+$('prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); } });
+$('run').addEventListener('click', run);
+$('stop').addEventListener('click', () => fetch('/api/stop', { method: 'POST', body: JSON.stringify({ n: watching }) }));
+$('reload').addEventListener('click', () => drawStage(true));
+$('open').addEventListener('click', () => { const r = runs.get(selected); if (r && r.page) window.open(`/runs/${r.n}/${r.page}`, '_blank'); });
+$('showchecks').addEventListener('click', () => { checksOpen = !checksOpen; $('showchecks').classList.toggle('on', checksOpen); drawChecks(); });
+
+async function run() {
+  $('message').textContent = '';
+  const res = await fetch('/api/run', { method: 'POST', body: JSON.stringify({ prompt: $('prompt').value, rules: rulesOn }) });
+  const out = await res.json();
+  if (!res.ok) { $('message').textContent = out.error || 'That did not work.'; return; }
+  watching = out.n; selected = out.n; compare = 0;
+  drawAll();
+}
+
+/* === WHAT CHANGED in the request since the last version === */
+function drawChanges() {
+  const last = [...runs.values()].pop();
+  const box = $('changes');
+  if (!last) { box.innerHTML = ''; return; }
+  const before = last.prompt.split('\n').map((l) => l.trim()).filter(Boolean);
+  const after = $('prompt').value.split('\n').map((l) => l.trim()).filter(Boolean);
+  const added = after.filter((l) => !before.includes(l)), removed = before.filter((l) => !after.includes(l));
+  if (!added.length && !removed.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="t">CHANGED SINCE v${last.n}</div>` + added.map((l) => `<div class="add">+ ${esc(l)}</div>`).join('') + removed.map((l) => `<div class="del">- ${esc(l)}</div>`).join('');
+}
+
+/* === THE LIVE PANEL === */
+function drawLive() {
+  const r = runs.get(watching);
+  $('steps').innerHTML = r ? r.steps.map((s, i) => `<div class="s${r.status === 'running' && i === r.steps.length - 1 ? ' now' : ''}">${esc(s)}</div>`).join('') + (r.status !== 'running' ? `<div class="s">${r.error ? esc(r.error) : `Finished in ${r.seconds} seconds`}</div>` : '') : '';
+  $('code').textContent = r ? tail(r.code) : '';
+  $('say').innerHTML = r ? rich(r.say) : '';
+  $('say').scrollTop = $('say').scrollHeight;
+  $('steps').scrollTop = $('steps').scrollHeight;
+  $('stop').hidden = !(r && r.status === 'running');
+}
+const tail = (code) => code.length > 6000 ? code.slice(-6000) : code; // the box shows the newest lines
+
+/* === THE PAGE PANEL === */
+function view(r, label) {
+  if (!r) return '';
+  const inner = r.page ? `<iframe src="/runs/${r.n}/${r.page}" title="Version ${r.n}"></iframe>` : `<div class="empty">${r.status === 'running' ? `v${r.n} is being built…` : esc(r.error || 'No page was written.')}</div>`;
+  return `<div class="view"><span class="tag">${label}</span>${inner}</div>`;
+}
+let shown = '';
+function drawStage(force) {
+  const a = runs.get(selected), b = compare ? runs.get(compare) : null;
+  const key = [a && a.n, a && a.page, b && b.n, b && b.page].join('|');
+  if (key === shown && !force) return;
+  shown = key;
+  $('stage').innerHTML = a ? view(a, `v${a.n}`) + (b ? view(b, `v${b.n}`) : '') : '<div class="view"><div class="empty">The page the AI builds will show here.</div></div>';
+}
+function drawChecks() {
+  const r = runs.get(selected), box = $('checks');
+  if (!checksOpen || !r || !r.score || r.score.failed) { box.innerHTML = checksOpen && r && r.score && r.score.failed ? '<div class="sep">THE CHECKS COULD NOT RUN</div>' : ''; return; }
+  const row = (c) => `<div class="c ${c.verdict}" title="${esc(c.why).replace(/"/g, '&quot;')}">${c.id}. ${esc(c.title)}</div>`;
+  box.innerHTML = '<div class="sep">FROM THE REQUEST</div>' + r.score.checks.filter((c) => c.kind === 'prompt').map(row).join('') + '<div class="sep">THE SCHOOL\'S OWN RULES</div>' + r.score.checks.filter((c) => c.kind !== 'prompt').map(row).join('');
+}
+
+/* === THE VERSION STRIP === */
+function pips(r) {
+  if (r.status === 'running') return '<span class="pips">building…</span>';
+  if (!r.page) return '<span class="pips">no page</span>';
+  if (!r.score) return '<span class="pips">checking…</span>';
+  if (r.score.failed) return '<span class="pips">checks did not run</span>';
+  const row = (n, of, cls) => Array.from({ length: of }, (_, i) => `<span class="pip ${cls}${i < n ? ' on' : ''}"></span>`).join('');
+  return `<span class="pips" title="Green: checks from the request. Orange: the school's own rules.">${row(r.score.prompt[0], r.score.prompt[1], '')}<span class="gap"></span>${r.score.school ? row(r.score.school[0], r.score.school[1], 'sch') : ''}</span>`;
+}
+function drawVersions() {
+  $('versions').innerHTML = [...runs.values()].map((r) => `<div class="ver${r.n === selected ? ' sel' : ''}${r.n === compare ? ' cmp' : ''}" data-n="${r.n}" role="button" tabindex="0">
+    <div class="top">v${r.n}${r.rules ? ' <span class="chip live" style="font-size:.5em">RULES</span>' : ''}<span class="t">${r.status === 'running' ? '…' : r.seconds + ' s'}</span></div>
+    <div class="p">${esc(r.prompt.split('\n')[0])}</div>${pips(r)}
+    <button class="use" data-use="${r.n}">edit this request</button></div>`).join('');
+}
+$('versions').addEventListener('click', (e) => {
+  const use = e.target.closest('[data-use]');
+  if (use) { const r = runs.get(+use.dataset.use); $('prompt').value = r.prompt; drawChanges(); $('prompt').focus(); return; }
+  const card = e.target.closest('.ver'); if (!card) return;
+  const n = +card.dataset.n;
+  if (e.shiftKey && n !== selected) compare = compare === n ? 0 : n;
+  else { selected = n; watching = n; if (compare === n) compare = 0; }
+  drawAll();
+});
+
+function drawAll() { drawLive(); drawStage(); drawChecks(); drawVersions(); drawState(); }
+function drawState() {
+  const going = [...runs.values()].filter((r) => r.status === 'running').length;
+  $('state').textContent = going ? (going > 1 ? `${going} RUNS LIVE` : 'LIVE') : 'READY';
+  $('state').classList.toggle('live', going > 0);
+}
+setInterval(() => {
+  const r = runs.get(watching);
+  const s = r ? (r.status === 'running' ? Math.round((Date.now() - r.startedAt) / 1000) : r.seconds) : 0;
+  $('clock').innerHTML = `${s}<small>s</small>`;
+}, 250);
+
+/* === EVENTS from the server, as they happen === */
+const events = new EventSource('/api/events');
+events.onmessage = (m) => {
+  const e = JSON.parse(m.data);
+  if (e.type === 'hello') { runs.clear(); for (const r of e.runs) runs.set(r.n, r); if (!selected && e.runs.length) { selected = watching = e.runs[e.runs.length - 1].n; } drawAll(); drawChanges(); return; }
+  if (e.type === 'start' || e.type === 'done') { runs.set(e.run.n, e.run); drawAll(); drawChanges(); return; }
+  const r = runs.get(e.n); if (!r) return;
+  if (e.type === 'step') { r.steps.push(e.text); if (e.n === watching) drawLive(); }
+  if (e.type === 'codefile') { r.code = ''; r.codeFile = e.file; }
+  if (e.type === 'code') { r.code += e.text; if (e.n === watching) $('code').textContent = tail(r.code); }
+  if (e.type === 'say') { r.say += e.text; if (e.n === watching) { $('say').innerHTML = rich(r.say); $('say').scrollTop = $('say').scrollHeight; } }
+  if (e.type === 'scoring') drawVersions();
+  if (e.type === 'score') { r.score = e.score; drawVersions(); drawChecks(); }
+};
+events.onerror = () => { $('state').textContent = 'LAB NOT RUNNING'; };
+drawAll();
+</script>
+</body>
+</html>

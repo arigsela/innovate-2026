@@ -58,6 +58,7 @@ at home with the worksheet in `mystery-button/README.md`.
 | `mystery-button/` | The page, the agent's explanation, the three bugs with broken and fixed copies, and the worksheet. |
 | `docs/instructions.md` | The brief given to the agent that set up, ran and tested everything. |
 | `_orchestrator/` | The scripts that ran and tested the tries, and the list of checks (`test-checks.md`). |
+| `prompt-lab/` | A tool for prompting live in front of a class: type a request, watch a real Claude Code session build the page, compare versions. Needs Node, internet and a Claude login. |
 | `prod-feature-example/` | A second, more technical workshop: one task in an existing project, with and without project documents. It has its own `slides.html` and `README.md`. |
 | `archive/grade-checker/` | An earlier version of the demo with a different app. |
 | `assets/fonts/` | The fonts `slides.html` uses, so that it works offline. |

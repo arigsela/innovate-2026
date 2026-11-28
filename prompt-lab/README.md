@@ -31,6 +31,8 @@ The lab itself has no dependencies.
   requests can race.
 - **Show a version:** click its card. **Compare two:** Shift-click a second card.
 - **Go back:** `edit this request` on a card puts that request in the box again.
+- **Sizes:** `TEXT − +` at the top changes the size of everything in the lab. `PAGE − +`
+  zooms the built page in or out. Both are remembered in the browser.
 
 ## The diagram
 

@@ -16,7 +16,7 @@
 @font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url(/fonts/SpaceGrotesk-1.woff2) format('woff2'); }
 
 /* === PAGE: one screen, no scrolling. Sizes follow the window so it fills a projector. === */
-:root { --ink: #0A0E1C; --panel: #131A2E; --line: #2B3757; --text: #F6F3EC; --soft: #9BA6C2; --accent: #FF8A3D; --good: #5BE08A; --bad: #FF6B6B; --u: clamp(10px, 0.83vw, 18px); }
+:root { --ink: #0A0E1C; --panel: #131A2E; --line: #2B3757; --text: #F6F3EC; --soft: #9BA6C2; --accent: #FF8A3D; --good: #5BE08A; --bad: #FF6B6B; --zoom: .8; --pz: .7; --u: calc(clamp(9px, 0.8vw, 18px) * var(--zoom)); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font: 400 calc(var(--u) * 1.45) / 1.4 'Inter', Arial, sans-serif; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -27,7 +27,11 @@ header { display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
 header h1 { font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; background: linear-gradient(92deg, #fff 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .chip { font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; letter-spacing: .08em; padding: .45em 1em; border-radius: 999px; border: 2px solid var(--line); color: var(--soft); white-space: nowrap; }
 .chip.live { border-color: var(--accent); color: var(--accent); }
-#clock { margin-left: auto; font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: right; }
+/* Size buttons: text size for the whole lab, and how far the built page is zoomed out. */
+.sizer { margin-left: auto; display: flex; align-items: center; gap: .35em; font: 600 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; color: var(--soft); }
+.sizer button { width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--line); background: #1B2540; font-weight: 700; }
+.sizer button:hover { border-color: var(--soft); }
+#clock { margin-left: 1em; font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; font-variant-numeric: tabular-nums; min-width: 4.2em; text-align: right; }
 #clock small { font-size: .45em; color: var(--soft); font-weight: 600; margin-left: .3em; }
 
 /* === THREE PANELS === */
@@ -57,7 +61,7 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 
 /* === 2. THE AGENT, LIVE === */
 /* The diagram: who talks to whom while a run is going. The server sends one "phase" per step. */
-#diagram { width: 100%; display: block; flex: none; padding: .4em .6em 0; }
+#diagram { width: 100%; display: block; flex: none; padding: .4em .6em 0; max-height: 36%; }
 #diagram .node rect { fill: #1B2540; stroke: var(--line); stroke-width: 2; transition: fill 250ms, stroke 250ms; }
 #diagram .node .t { font: 700 15px 'Space Grotesk', Arial, sans-serif; fill: var(--text); letter-spacing: .06em; }
 #diagram .node .d { font: 500 12.5px 'Inter', Arial, sans-serif; fill: var(--soft); }
@@ -73,7 +77,7 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 #diagram .lab { font: 600 11px 'Space Grotesk', Arial, sans-serif; fill: var(--soft); letter-spacing: .05em; }
 #diagram .lab.on { fill: var(--accent); }
 @keyframes flow { to { stroke-dashoffset: -16; } }
-#now { padding: .1em 1em .6em; font: 600 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; display: flex; gap: .8em; align-items: baseline; }
+#now { flex: none; padding: .1em 1em .5em; font: 600 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; display: flex; gap: .8em; align-items: baseline; }
 #now .what { color: var(--text); }
 #now .nums { margin-left: auto; color: var(--soft); font-size: .85em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { #diagram .edge.on { animation: none; } }
@@ -84,9 +88,9 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 #steps .s.now { color: var(--text); }
 #steps .s.now::before { content: '●'; color: var(--accent); animation: pulse 900ms infinite alternate; }
 @keyframes pulse { to { opacity: .25; } }
-#code { flex: 1; min-height: 0; overflow: hidden; margin: 0 1em; padding: .7em .9em; background: #070A14; border: 2px solid var(--line); border-radius: calc(var(--u) * .8); font: 400 calc(var(--u) * .95) / 1.45 'JetBrains Mono', 'Courier New', monospace; color: #B9C6E6; white-space: pre-wrap; word-break: break-all; display: flex; flex-direction: column; justify-content: flex-end; }
+#code { flex: 1 1 30%; min-height: 5em; overflow: hidden; margin: 0 1em; padding: .7em .9em; background: #070A14; border: 2px solid var(--line); border-radius: calc(var(--u) * .8); font: 400 calc(var(--u) * .95) / 1.45 'JetBrains Mono', 'Courier New', monospace; color: #B9C6E6; white-space: pre-wrap; word-break: break-all; display: flex; flex-direction: column; justify-content: flex-end; }
 #code:empty { display: none; }
-#say { max-height: 34%; overflow: auto; padding: .8em 1em; font-size: calc(var(--u) * 1.2); line-height: 1.45; white-space: pre-wrap; color: #DCE3F3; }
+#say { flex: 0 1 auto; max-height: 30%; overflow: auto; padding: .8em 1em; font-size: calc(var(--u) * 1.2); line-height: 1.45; white-space: pre-wrap; color: #DCE3F3; }
 #say:empty { display: none; }
 #say b { color: #fff; }
 #say code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: .9em; color: var(--accent); }
@@ -95,7 +99,8 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 #stage { flex: 1; min-height: 0; display: flex; gap: 2px; background: var(--line); }
 .view { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; position: relative; }
 .view .tag { position: absolute; left: .6em; top: .6em; z-index: 2; background: var(--ink); color: var(--text); border: 2px solid var(--accent); border-radius: 999px; padding: .2em .8em; font: 700 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; }
-.view iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+.view .frame { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.view iframe { position: absolute; left: 0; top: 0; border: 0; width: calc(100% / var(--pz)); height: calc(100% / var(--pz)); transform: scale(var(--pz)); transform-origin: 0 0; background: #fff; }
 .view .empty { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2em; background: #0D1324; color: #5B6686; font-size: calc(var(--u) * 1.5); }
 #checks { max-height: 34%; overflow: auto; border-top: 2px solid var(--line); background: var(--panel); padding: .5em 1em; font-size: calc(var(--u) * 1.1); display: grid; grid-template-columns: 1fr 1fr; gap: .15em 1.6em; }
 #checks:empty { display: none; }
@@ -106,7 +111,7 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 #checks .sep { grid-column: 1 / -1; color: var(--soft); font: 600 .85em 'Space Grotesk', Arial, sans-serif; letter-spacing: .1em; margin-top: .3em; }
 
 /* === VERSIONS === */
-footer { display: flex; gap: calc(var(--u) * 1); overflow-x: auto; min-height: calc(var(--u) * 8.4); align-items: stretch; }
+footer { display: flex; gap: calc(var(--u) * 1); overflow-x: auto; min-height: calc(var(--u) * 7.6); align-items: stretch; }
 footer:empty::before { content: 'Every run becomes a version here. Click one to show it. Shift-click a second one to compare.'; color: #5B6686; align-self: center; }
 .ver { flex: none; width: calc(var(--u) * 22); text-align: left; background: var(--panel); border: 2px solid var(--line); border-radius: calc(var(--u) * 1); padding: .6em .8em; display: flex; flex-direction: column; gap: .3em; }
 .ver.sel { border-color: var(--accent); }
@@ -128,6 +133,7 @@ footer:empty::before { content: 'Every run becomes a version here. Click one to 
     <h1>Prompt Lab</h1>
     <span class="chip" id="model"></span>
     <span class="chip" id="state">READY</span>
+    <div class="sizer" title="Text size for the lab. It is remembered."><span>TEXT</span><button id="z-down">−</button><button id="z-up">+</button><span style="margin-left:.8em">PAGE</span><button id="p-down" title="Zoom the built page out">−</button><button id="p-up" title="Zoom the built page in">+</button></div>
     <div id="clock">0<small>s</small></div>
   </header>
 
@@ -202,6 +208,17 @@ let checksOpen = false;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // The agent answers in Markdown. Show its bold and its code marks, and nothing else.
 const rich = (s) => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+/* === SIZES: remembered in this browser === */
+const sizes = { zoom: 0.8, pz: 0.7 };
+try { Object.assign(sizes, JSON.parse(localStorage.getItem('promptlab.sizes') || '{}')); } catch (e) { /* keep the defaults */ }
+function applySizes() {
+  sizes.zoom = Math.min(1.6, Math.max(0.5, sizes.zoom)); sizes.pz = Math.min(1, Math.max(0.35, sizes.pz));
+  document.documentElement.style.setProperty('--zoom', sizes.zoom); document.documentElement.style.setProperty('--pz', sizes.pz);
+  try { localStorage.setItem('promptlab.sizes', JSON.stringify(sizes)); } catch (e) { /* private window */ }
+}
+applySizes();
+for (const [id, key, step] of [['z-down', 'zoom', -0.1], ['z-up', 'zoom', 0.1], ['p-down', 'pz', -0.1], ['p-up', 'pz', 0.1]]) $(id).addEventListener('click', (e) => { sizes[key] = Math.round((sizes[key] + step) * 100) / 100; applySizes(); e.currentTarget.blur(); });
 
 /* === SET UP === */
 fetch('/api/info').then((r) => r.json()).then((info) => {
@@ -329,7 +346,7 @@ const tail = (code) => code.length > 6000 ? code.slice(-6000) : code; // the box
 /* === THE PAGE PANEL === */
 function view(r, label) {
   if (!r) return '';
-  const inner = r.page ? `<iframe src="/runs/${r.n}/${r.page}" title="Version ${r.n}"></iframe>` : `<div class="empty">${r.status === 'running' ? `v${r.n} is being built…` : esc(r.error || 'No page was written.')}</div>`;
+  const inner = r.page ? `<div class="frame"><iframe src="/runs/${r.n}/${r.page}" title="Version ${r.n}"></iframe></div>` : `<div class="empty">${r.status === 'running' ? `v${r.n} is being built…` : esc(r.error || 'No page was written.')}</div>`;
   return `<div class="view"><span class="tag">${label}</span>${inner}</div>`;
 }
 let shown = '';

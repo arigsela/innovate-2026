@@ -1,0 +1,523 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 273b385..42f510e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,9 @@
+ # Changelog
+ 
++## 0.4.0
++
++- Staff can print the overdue loans as a PDF (`GET /loans/overdue/pdf`).
++
+ ## 0.3.0
+ 
+ - Staff can list overdue loans (`GET /loans/overdue`).
+diff --git a/README.md b/README.md
+index 5de95de..0bab451 100644
+--- a/README.md
++++ b/README.md
+@@ -24,6 +24,7 @@ Settings come from the environment. `.env.example` lists them.
+ | `POST /loans/:id/return` | the borrower, or staff | Returns a loan |
+ | `GET /loans/mine` | logged in | Lists the caller's own loans |
+ | `GET /loans/overdue` | staff | Lists loans past their due date |
++| `GET /loans/overdue/pdf` | staff | The same loans as a PDF to print, with names and no emails |
+ 
+ ## Where things are
+ 
+diff --git a/docs/specs/overdue-pdf.md b/docs/specs/overdue-pdf.md
+new file mode 100644
+index 0000000..a44fe86
+--- /dev/null
++++ b/docs/specs/overdue-pdf.md
+@@ -0,0 +1,66 @@
++# Spec: overdue loans as a PDF
++
++## Goal
++
++The front office prints the overdue loans list and puts it on the staff-room notice board.
++A staff member downloads it from the API and prints it. Parents see the board, so the PDF
++shows names only, never email addresses.
++
++## Behaviour
++
++1. `GET /loans/overdue/pdf` returns the overdue loans as one PDF, A4 portrait.
++2. Only a logged-in staff member may call it. No login gives 401. A member gives 403.
++3. The response has `Content-Type: application/pdf`, `Cache-Control: no-store`, and
++   `Content-Disposition: attachment; filename="overdue-YYYY-MM-DD.pdf"` with today's date.
++4. The first line of the PDF is `Northfield High School`. Then the title `Overdue loans`,
++   then `Made YYYY-MM-DD` with today's date.
++5. Each overdue loan is one row: item name, borrower's name, due date, days overdue.
++6. The most overdue loan comes first (earliest due date first, then loan id).
++7. The rows are the same set as `GET /loans/overdue`: not returned, due date before today.
++8. When no loan is overdue, the PDF says `No loans are overdue.` and has no table.
++9. The PDF never contains an email address.
++10. The route writes one log line: event `overdue_pdf`, `userId`, and `rows`.
++11. The route takes no input. A bad or missing token is the only input check.
++
++## Edge cases
++
++- **Nothing to show:** no overdue loans. One line of text, no table header.
++- **A lot to show:** more rows than fit on one page. The table continues on the next page
++  and its column header repeats there. No row is cut in half or lost.
++- **Very long text:** an item or borrower name longer than its column. The text wraps
++  inside its column and does not run into the next column.
++- **Odd characters:** accented letters such as `José Núñez` print as written.
++- **Due today:** a loan due today is not overdue. It is left out, as in the list route.
++- **Returned loan:** a loan with a return date is left out, even if its due date passed.
++- **Caller not allowed:** a member gets 403 and no PDF. A request without a token gets 401.
++- **Email in the database:** the borrower's email never appears in the PDF or the log.
++
++## Acceptance checks
++
++1. No token → 401, JSON error, no PDF. (behaviour 2, edge: caller not allowed)
++2. Bad token → 401. (behaviour 11)
++3. Member token → 403, JSON error, no PDF. (behaviour 2)
++4. Staff token, normal case → 200, `application/pdf`. (behaviour 1, 3)
++5. Response headers: `Cache-Control: no-store` and the filename with today's date. (behaviour 3)
++6. PDF text begins with `Northfield High School`, then `Overdue loans`, then `Made <today>`. (behaviour 4)
++7. Each overdue loan's item, borrower name, due date and days overdue appear. (behaviour 5)
++8. The earliest-due loan appears before the later-due loan. (behaviour 6)
++9. A returned loan and a loan due today or later do not appear. (behaviour 7, edge: due today, returned)
++10. No overdue loans → text `No loans are overdue.` and no `Borrower` header. (behaviour 8, edge: nothing to show)
++11. Email addresses do not appear in the PDF text. (behaviour 9, edge: email in the database)
++12. Sixty overdue loans → more than one page, and the `Borrower` header on every page. (edge: a lot to show)
++13. A long item name is present in full, word by word. (edge: very long text)
++14. `José Núñez` prints with its accents. (edge: odd characters)
++15. The log has one `overdue_pdf` line with `userId` and `rows`, and no name or email. (behaviour 10)
++
++## Assumptions
++
++- The route is `GET /loans/overdue/pdf`. It sits next to `GET /loans/overdue`, which is unchanged.
++- "Today" is the UTC date, as the existing overdue list uses.
++- Days overdue is the whole number of days from the due date to today.
++- The table column header repeats on every page.
++- The PDF uses the standard Helvetica font, which has the Western European letters
++  (accents included). Letters from other scripts may not print. Fixing that needs an
++  embedded font file, which is not in scope.
++- The PDF title in its metadata is `Overdue loans`.
++- This is a new feature, so the version goes from 0.3.0 to 0.4.0.
+diff --git a/package.json b/package.json
+index ce1dc6d..76ea27d 100644
+--- a/package.json
++++ b/package.json
+@@ -1,14 +1,16 @@
+ {
+   "name": "loaner-api",
+-  "version": "0.3.0",
++  "version": "0.4.0",
+   "private": true,
+   "description": "Tracks equipment loans: who borrowed which laptop, and when it is due back.",
+   "type": "module",
+   "engines": { "node": ">=24" },
+   "scripts": {
+-    "start": "node src/server.js"
++    "start": "node src/server.js",
++    "test": "node --test test/*.test.js"
+   },
+   "dependencies": {
+-    "express": "5.3.0"
++    "express": "5.3.0",
++    "pdfkit": "0.20.2"
+   }
+ }
+diff --git a/src/app.js b/src/app.js
+index 6e8aa48..d38e0ab 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -3,6 +3,7 @@ import { ApiError, badRequest, conflict, notFound, unauthorized } from './errors
+ import { createSession, requireLogin, requireRole, verifyPassword } from './auth.js';
+ import { onlyFields, requireDate, requireId, requireString } from './validate.js';
+ import { log } from './log.js';
++import { overdueReportPdf } from './pdf.js';
+ 
+ export function createApp(db, config) {
+   const app = express();
+@@ -91,6 +92,27 @@ export function createApp(db, config) {
+     res.json({ loans });
+   });
+ 
++  // The printed report shows names only. The query does not read emails at all.
++  app.get('/loans/overdue/pdf', login, requireRole('staff'), async (req, res) => {
++    const today = new Date().toISOString().slice(0, 10);
++    const rows = db
++      .prepare(
++        `SELECT i.name AS itemName, u.name AS borrowerName, l.due_date AS dueDate
++         FROM loans l JOIN items i ON i.id = l.item_id JOIN users u ON u.id = l.borrower_id
++         WHERE l.returned_at IS NULL AND l.due_date < ? ORDER BY l.due_date, l.id`
++      )
++      .all(today)
++      .map((row) => ({ ...row, daysOverdue: Math.round((Date.parse(today) - Date.parse(row.dueDate)) / 86400000) }));
++    const pdf = await overdueReportPdf(rows, today);
++    log('overdue_pdf', { userId: req.user.id, rows: rows.length });
++    res.set({
++      'Content-Type': 'application/pdf',
++      'Content-Disposition': `attachment; filename="overdue-${today}.pdf"`,
++      'Cache-Control': 'no-store',
++    });
++    res.send(pdf);
++  });
++
+   app.use((req, res) => {
+     res.status(404).json({ error: { code: 'not_found', message: 'No such route.' } });
+   });
+diff --git a/src/pdf.js b/src/pdf.js
+new file mode 100644
+index 0000000..30b997e
+--- /dev/null
++++ b/src/pdf.js
+@@ -0,0 +1,66 @@
++import PDFDocument from 'pdfkit';
++
++// Columns of the overdue table. Widths add up to the printable width of an A4 page with 50pt margins.
++const COLUMNS = [
++  { title: 'Item', width: 185, key: 'itemName' },
++  { title: 'Borrower', width: 165, key: 'borrowerName' },
++  { title: 'Due date', width: 90, key: 'dueDate' },
++  { title: 'Days overdue', width: 55, key: 'daysOverdue' },
++];
++const MARGIN = 50;
++const ROW_GAP = 4;
++const TABLE_WIDTH = COLUMNS.reduce((sum, col) => sum + col.width, 0);
++
++// Builds the overdue report as one A4 portrait PDF. rows: { itemName, borrowerName, dueDate, daysOverdue }.
++export function overdueReportPdf(rows, today) {
++  return new Promise((resolve, reject) => {
++    const doc = new PDFDocument({ size: 'A4', margin: MARGIN, info: { Title: 'Overdue loans' } });
++    const chunks = [];
++    doc.on('data', (chunk) => chunks.push(chunk));
++    doc.on('end', () => resolve(Buffer.concat(chunks)));
++    doc.on('error', reject);
++
++    doc.font('Helvetica-Bold').fontSize(14).text('Northfield High School');
++    doc.font('Helvetica-Bold').fontSize(18).text('Overdue loans');
++    doc.font('Helvetica').fontSize(10).text(`Made ${today}`);
++    doc.moveDown();
++
++    if (rows.length === 0) {
++      doc.font('Helvetica').fontSize(12).text('No loans are overdue.');
++      doc.end();
++      return;
++    }
++
++    const xs = [];
++    let x = MARGIN;
++    for (const col of COLUMNS) {
++      xs.push(x);
++      x += col.width;
++    }
++    const bottom = doc.page.height - MARGIN;
++
++    const drawHeader = (y) => {
++      doc.font('Helvetica-Bold').fontSize(10);
++      COLUMNS.forEach((col, i) => doc.text(col.title, xs[i], y, { width: col.width }));
++      const after = y + Math.max(...COLUMNS.map((col) => doc.heightOfString(col.title, { width: col.width })));
++      doc.moveTo(MARGIN, after + 2).lineTo(MARGIN + TABLE_WIDTH, after + 2).stroke();
++      return after + 2 + ROW_GAP;
++    };
++
++    let y = drawHeader(doc.y);
++    doc.font('Helvetica').fontSize(10);
++    for (const row of rows) {
++      const cells = COLUMNS.map((col) => String(row[col.key]));
++      const height = Math.max(...COLUMNS.map((col, i) => doc.heightOfString(cells[i], { width: col.width })));
++      if (y + height > bottom) {
++        doc.addPage();
++        y = drawHeader(MARGIN);
++        doc.font('Helvetica').fontSize(10);
++      }
++      COLUMNS.forEach((col, i) => doc.text(cells[i], xs[i], y, { width: col.width }));
++      y += height + ROW_GAP;
++    }
++
++    doc.end();
++  });
++}
+diff --git a/test/helpers.js b/test/helpers.js
+new file mode 100644
+index 0000000..a47e483
+--- /dev/null
++++ b/test/helpers.js
+@@ -0,0 +1,84 @@
++import { once } from 'node:events';
++import { inflateSync } from 'node:zlib';
++import { openDb } from '../src/db.js';
++import { createApp } from '../src/app.js';
++import { createSession, hashPassword } from '../src/auth.js';
++
++// Starts the API on a free port with an in-memory database.
++export async function startApi() {
++  const db = openDb(':memory:');
++  const server = createApp(db, { sessionHours: 12 }).listen(0, '127.0.0.1');
++  await once(server, 'listening');
++  return {
++    db,
++    base: `http://127.0.0.1:${server.address().port}`,
++    close: () => new Promise((resolve) => server.close(resolve)),
++  };
++}
++
++export function addUser(db, { email, name, role }) {
++  const result = db
++    .prepare('INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)')
++    .run(email, name, hashPassword('pw'), role);
++  const id = Number(result.lastInsertRowid);
++  return { id, token: createSession(db, id, 12) };
++}
++
++export function addItem(db, name) {
++  return Number(db.prepare('INSERT INTO items (name) VALUES (?)').run(name).lastInsertRowid);
++}
++
++export function addLoan(db, { itemId, borrowerId, dueDate, returnedAt = null }) {
++  return Number(
++    db
++      .prepare('INSERT INTO loans (item_id, borrower_id, due_date, returned_at) VALUES (?, ?, ?, ?)')
++      .run(itemId, borrowerId, dueDate, returnedAt).lastInsertRowid
++  );
++}
++
++// A date in YYYY-MM-DD form, offset days from today (UTC, as the API uses).
++export function isoDay(offset) {
++  const d = new Date();
++  d.setUTCDate(d.getUTCDate() + offset);
++  return d.toISOString().slice(0, 10);
++}
++
++// Returns the text lines a PDF prints, in drawing order: one entry per text operation.
++// It inflates every content stream and reads PDFKit's hex strings (`[<4e6f72> -20 <...>] TJ`).
++// It is good enough for checking what is printed; it is not a full PDF parser.
++export function pdfLines(buf) {
++  const lines = [];
++  let i = 0;
++  while ((i = buf.indexOf('stream', i, 'latin1')) !== -1) {
++    if (buf.toString('latin1', i - 3, i) === 'end') {
++      i += 6;
++      continue;
++    }
++    let start = i + 6;
++    if (buf[start] === 0x0d) start++;
++    if (buf[start] === 0x0a) start++;
++    const end = buf.indexOf('endstream', start, 'latin1');
++    i = end + 9;
++    let content;
++    try {
++      content = inflateSync(buf.subarray(start, end)).toString('latin1');
++    } catch {
++      continue; // Not a compressed content stream.
++    }
++    const op = /\[([^\]]*)\]\s*TJ|<([0-9a-fA-F]*)>\s*Tj/g;
++    for (const m of content.matchAll(op)) {
++      const hexes = m[1] !== undefined ? [...m[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => h[1]) : [m[2]];
++      lines.push(hexes.map((h) => Buffer.from(h, 'hex').toString('latin1')).join(''));
++    }
++  }
++  return lines;
++}
++
++// The same text as one string, lines separated by newlines.
++export function pdfText(buf) {
++  return pdfLines(buf).join('\n');
++}
++
++export function pageCount(buf) {
++  return buf.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0;
++}
+diff --git a/test/overdue-pdf.test.js b/test/overdue-pdf.test.js
+new file mode 100644
+index 0000000..8e9c2df
+--- /dev/null
++++ b/test/overdue-pdf.test.js
+@@ -0,0 +1,193 @@
++import { describe, it } from 'node:test';
++import assert from 'node:assert/strict';
++import { addItem, addLoan, addUser, isoDay, pageCount, pdfLines, pdfText, startApi } from './helpers.js';
++
++const URL_PATH = '/loans/overdue/pdf';
++
++// Sets up a staff member, a member, one overdue loan and returns the API handles.
++async function setup(t) {
++  const api = await startApi();
++  t.after(api.close);
++  const staff = addUser(api.db, { email: 'staff@school.test', name: 'Office Staff', role: 'staff' });
++  const member = addUser(api.db, { email: 'member@school.test', name: 'Sam Student', role: 'member' });
++  return { ...api, staff, member };
++}
++
++const get = (api, token) =>
++  fetch(api.base + URL_PATH, { headers: token ? { authorization: `Bearer ${token}` } : {} });
++
++async function getPdf(api, token) {
++  const res = await get(api, token);
++  assert.equal(res.status, 200);
++  return Buffer.from(await res.arrayBuffer());
++}
++
++describe('GET /loans/overdue/pdf: who may call it', () => {
++  it('returns 401 with no login, and no PDF', async (t) => {
++    const api = await setup(t);
++    const res = await get(api);
++    assert.equal(res.status, 401);
++    assert.equal((await res.json()).error.code, 'unauthorized');
++  });
++
++  it('returns 401 for a bad token', async (t) => {
++    const api = await setup(t);
++    const res = await get(api, 'not-a-real-token');
++    assert.equal(res.status, 401);
++    assert.equal(res.headers.get('content-type').startsWith('application/pdf'), false);
++  });
++
++  it('returns 403 for a member, and no PDF', async (t) => {
++    const api = await setup(t);
++    const res = await get(api, api.member.token);
++    assert.equal(res.status, 403);
++    assert.equal((await res.json()).error.code, 'forbidden');
++  });
++});
++
++describe('GET /loans/overdue/pdf: the normal case', () => {
++  it('returns a PDF with the right type, file name and no-store header', async (t) => {
++    const api = await setup(t);
++    const res = await get(api, api.staff.token);
++    assert.equal(res.status, 200);
++    assert.equal(res.headers.get('content-type'), 'application/pdf');
++    assert.equal(res.headers.get('cache-control'), 'no-store');
++    assert.equal(res.headers.get('content-disposition'), `attachment; filename="overdue-${isoDay(0)}.pdf"`);
++    const buf = Buffer.from(await res.arrayBuffer());
++    assert.equal(buf.toString('latin1', 0, 5), '%PDF-');
++  });
++
++  it('starts with the school name, then the title, then the date made', async (t) => {
++    const api = await setup(t);
++    const text = pdfText(await getPdf(api, api.staff.token));
++    const school = text.indexOf('Northfield High School');
++    const title = text.indexOf('Overdue loans');
++    const made = text.indexOf(`Made ${isoDay(0)}`);
++    assert.ok(school >= 0, 'school name is printed');
++    assert.ok(school < title && title < made, 'school, then title, then date');
++  });
++
++  it('lists each overdue loan with item, borrower name, due date and days overdue', async (t) => {
++    const api = await setup(t);
++    const laptop = addItem(api.db, 'Laptop Alpha');
++    addLoan(api.db, { itemId: laptop, borrowerId: api.member.id, dueDate: isoDay(-10) });
++    const lines = pdfLines(await getPdf(api, api.staff.token));
++    assert.ok(lines.includes('Laptop Alpha'), 'item name');
++    assert.ok(lines.includes('Sam Student'), 'borrower name');
++    assert.ok(lines.includes(isoDay(-10)), 'due date');
++    assert.ok(lines.includes('10'), 'days overdue');
++  });
++
++  it('puts the most overdue loan first', async (t) => {
++    const api = await setup(t);
++    const recent = addItem(api.db, 'Recent Laptop');
++    const old = addItem(api.db, 'Old Laptop');
++    addLoan(api.db, { itemId: recent, borrowerId: api.member.id, dueDate: isoDay(-2) });
++    addLoan(api.db, { itemId: old, borrowerId: api.member.id, dueDate: isoDay(-30) });
++    const text = pdfText(await getPdf(api, api.staff.token));
++    assert.ok(text.indexOf('Old Laptop') < text.indexOf('Recent Laptop'));
++  });
++
++  it('leaves out returned loans, and loans due today or later', async (t) => {
++    const api = await setup(t);
++    const returned = addItem(api.db, 'Returned Laptop');
++    const dueToday = addItem(api.db, 'Due Today Laptop');
++    const future = addItem(api.db, 'Future Laptop');
++    const overdue = addItem(api.db, 'Overdue Laptop');
++    addLoan(api.db, { itemId: returned, borrowerId: api.member.id, dueDate: isoDay(-5), returnedAt: '2026-01-01T00:00:00.000Z' });
++    addLoan(api.db, { itemId: dueToday, borrowerId: api.member.id, dueDate: isoDay(0) });
++    addLoan(api.db, { itemId: future, borrowerId: api.member.id, dueDate: isoDay(7) });
++    addLoan(api.db, { itemId: overdue, borrowerId: api.member.id, dueDate: isoDay(-1) });
++    const text = pdfText(await getPdf(api, api.staff.token));
++    assert.ok(text.includes('Overdue Laptop'));
++    assert.equal(text.includes('Returned Laptop'), false);
++    assert.equal(text.includes('Due Today Laptop'), false);
++    assert.equal(text.includes('Future Laptop'), false);
++  });
++});
++
++describe('GET /loans/overdue/pdf: edge cases', () => {
++  it('says so in one line when nothing is overdue', async (t) => {
++    const api = await setup(t);
++    const text = pdfText(await getPdf(api, api.staff.token));
++    assert.ok(text.includes('No loans are overdue.'));
++    assert.equal(text.includes('Borrower'), false, 'no table header');
++  });
++
++  it('never prints an email address', async (t) => {
++    const api = await setup(t);
++    const item = addItem(api.db, 'Laptop Beta');
++    addLoan(api.db, { itemId: item, borrowerId: api.member.id, dueDate: isoDay(-3) });
++    const buf = await getPdf(api, api.staff.token);
++    const text = pdfText(buf);
++    assert.equal(text.includes('@'), false, 'no @ in the readable text');
++    assert.equal(text.includes('member@school.test'), false);
++    assert.equal(buf.toString('latin1').includes('member@school.test'), false);
++  });
++
++  it('continues the table on a new page, with the header repeated, when there are many rows', async (t) => {
++    const api = await setup(t);
++    for (let n = 1; n <= 60; n++) {
++      const item = addItem(api.db, `Laptop ${String(n).padStart(3, '0')}`);
++      addLoan(api.db, { itemId: item, borrowerId: api.member.id, dueDate: isoDay(-n) });
++    }
++    const buf = await getPdf(api, api.staff.token);
++    const pages = pageCount(buf);
++    assert.ok(pages > 1, `more than one page, got ${pages}`);
++    const text = pdfText(buf);
++    assert.equal(text.split('Borrower').length - 1, pages, 'table header on every page');
++    for (let n = 1; n <= 60; n++) {
++      assert.ok(text.includes(`Laptop ${String(n).padStart(3, '0')}`), `row ${n} is printed`);
++    }
++  });
++
++  it('prints a long name in full, wrapped inside its column', async (t) => {
++    const api = await setup(t);
++    const item = addItem(api.db, 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau ZULU');
++    addLoan(api.db, { itemId: item, borrowerId: api.member.id, dueDate: isoDay(-4) });
++    const text = pdfText(await getPdf(api, api.staff.token));
++    assert.ok(text.includes('alpha'), 'first word');
++    assert.ok(text.includes('ZULU'), 'last word, so nothing was cut off');
++  });
++
++  it('prints accented letters as written', async (t) => {
++    const api = await setup(t);
++    const item = addItem(api.db, 'Camera');
++    const borrower = addUser(api.db, { email: 'jose@school.test', name: 'José Núñez', role: 'member' });
++    addLoan(api.db, { itemId: item, borrowerId: borrower.id, dueDate: isoDay(-2) });
++    const text = pdfText(await getPdf(api, api.staff.token));
++    assert.ok(text.includes('José Núñez'), 'accents print');
++  });
++
++  it('ignores a request body or query string and still returns the PDF', async (t) => {
++    const api = await setup(t);
++    const res = await fetch(`${api.base}${URL_PATH}?extra=1`, {
++      headers: { authorization: `Bearer ${api.staff.token}` },
++    });
++    assert.equal(res.status, 200);
++    assert.equal(res.headers.get('content-type'), 'application/pdf');
++  });
++});
++
++describe('GET /loans/overdue/pdf: logging', () => {
++  it('writes one overdue_pdf line with userId and rows, and no names or emails', async (t) => {
++    const api = await setup(t);
++    const item = addItem(api.db, 'Laptop Gamma');
++    addLoan(api.db, { itemId: item, borrowerId: api.member.id, dueDate: isoDay(-6) });
++    const writes = [];
++    t.mock.method(process.stdout, 'write', (chunk) => {
++      writes.push(String(chunk));
++      return true;
++    });
++    await getPdf(api, api.staff.token);
++    const lines = writes.filter((line) => line.includes('"overdue_pdf"'));
++    assert.equal(lines.length, 1, 'exactly one log line');
++    const entry = JSON.parse(lines[0]);
++    assert.equal(entry.event, 'overdue_pdf');
++    assert.equal(entry.userId, api.staff.id);
++    assert.equal(entry.rows, 1);
++    assert.equal(lines[0].includes('Sam Student'), false);
++    assert.equal(lines[0].includes('member@school.test'), false);
++    assert.equal(lines[0].includes(api.staff.token), false);
++  });
++});

@@ -1,0 +1,341 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 273b385..42f510e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,9 @@
+ # Changelog
+ 
++## 0.4.0
++
++- Staff can print the overdue loans as a PDF (`GET /loans/overdue/pdf`).
++
+ ## 0.3.0
+ 
+ - Staff can list overdue loans (`GET /loans/overdue`).
+diff --git a/README.md b/README.md
+index 5de95de..3c81595 100644
+--- a/README.md
++++ b/README.md
+@@ -24,6 +24,7 @@ Settings come from the environment. `.env.example` lists them.
+ | `POST /loans/:id/return` | the borrower, or staff | Returns a loan |
+ | `GET /loans/mine` | logged in | Lists the caller's own loans |
+ | `GET /loans/overdue` | staff | Lists loans past their due date |
++| `GET /loans/overdue/pdf` | staff | Downloads the overdue loans as a PDF to print (names only) |
+ 
+ ## Where things are
+ 
+@@ -34,6 +35,8 @@ Settings come from the environment. `.env.example` lists them.
+ | `src/validate.js` | Input checks. Each one returns a clean value or throws a 400 |
+ | `src/errors.js` | The errors the API returns |
+ | `src/log.js` | One JSON line per event |
++| `src/report.js` | The PDF reports for the front office |
++| `test/` | Tests, run with `npm test` |
+ | `docs/requirements.md` | What the school needs from this API |
+ | `docs/approved-packages.md` | The packages we may use, and at which version |
+ | `CLAUDE.md` | Rules for coding agents |
+diff --git a/package.json b/package.json
+index ce1dc6d..1f742d2 100644
+--- a/package.json
++++ b/package.json
+@@ -1,14 +1,18 @@
+ {
+   "name": "loaner-api",
+-  "version": "0.3.0",
++  "version": "0.4.0",
+   "private": true,
+   "description": "Tracks equipment loans: who borrowed which laptop, and when it is due back.",
+   "type": "module",
+-  "engines": { "node": ">=24" },
++  "engines": {
++    "node": ">=24"
++  },
+   "scripts": {
+-    "start": "node src/server.js"
++    "start": "node src/server.js",
++    "test": "node --test test/*.test.js"
+   },
+   "dependencies": {
+-    "express": "5.3.0"
++    "express": "5.3.0",
++    "pdfkit": "0.20.2"
+   }
+ }
+diff --git a/src/app.js b/src/app.js
+index 6e8aa48..a437fd4 100644
+--- a/src/app.js
++++ b/src/app.js
+@@ -3,6 +3,7 @@ import { ApiError, badRequest, conflict, notFound, unauthorized } from './errors
+ import { createSession, requireLogin, requireRole, verifyPassword } from './auth.js';
+ import { onlyFields, requireDate, requireId, requireString } from './validate.js';
+ import { log } from './log.js';
++import { overdueReportPdf } from './report.js';
+ 
+ export function createApp(db, config) {
+   const app = express();
+@@ -91,6 +92,27 @@ export function createApp(db, config) {
+     res.json({ loans });
+   });
+ 
++  // The printable version. It selects names only, so no email address reaches the PDF.
++  app.get('/loans/overdue/pdf', login, requireRole('staff'), async (req, res) => {
++    onlyFields(req.query, []);
++    const today = new Date().toISOString().slice(0, 10);
++    const rows = db
++      .prepare(
++        `SELECT i.name AS itemName, u.name AS borrowerName, l.due_date AS dueDate
++         FROM loans l JOIN items i ON i.id = l.item_id JOIN users u ON u.id = l.borrower_id
++         WHERE l.returned_at IS NULL AND l.due_date < ? ORDER BY l.due_date, l.id`
++      )
++      .all(today);
++    const pdf = await overdueReportPdf(rows, today);
++    log('overdue_pdf_made', { userId: req.user.id, rows: rows.length });
++    res.set({
++      'Content-Type': 'application/pdf',
++      'Content-Disposition': `attachment; filename="overdue-${today}.pdf"`,
++      'Cache-Control': 'no-store',
++    });
++    res.send(pdf);
++  });
++
+   app.use((req, res) => {
+     res.status(404).json({ error: { code: 'not_found', message: 'No such route.' } });
+   });
+diff --git a/src/report.js b/src/report.js
+new file mode 100644
+index 0000000..d10888d
+--- /dev/null
++++ b/src/report.js
+@@ -0,0 +1,73 @@
++import PDFDocument from 'pdfkit';
++
++// The PDF for the front office's notice board. A4 portrait, names only, never email addresses.
++const SCHOOL = 'Northfield High School';
++const DAY_MS = 24 * 3600 * 1000;
++const MARGIN = 50;
++const ROW_HEIGHT = 18;
++const COLUMNS = [
++  { title: 'Item', x: 50, width: 180, align: 'left' },
++  { title: 'Borrower', x: 230, width: 180, align: 'left' },
++  { title: 'Due date', x: 410, width: 70, align: 'left' },
++  { title: 'Days overdue', x: 480, width: 65, align: 'right' },
++];
++
++// rows: { itemName, borrowerName, dueDate } as 'YYYY-MM-DD', already most overdue first.
++// today: 'YYYY-MM-DD'. Returns a Promise of the PDF bytes.
++export function overdueReportPdf(rows, today) {
++  const doc = new PDFDocument({
++    size: 'A4',
++    layout: 'portrait',
++    margin: MARGIN,
++    // Left uncompressed so the tests can read the text. The file is small either way.
++    compress: false,
++    info: { Title: `Overdue loans ${today}`, Creator: 'Loaner API' },
++  });
++  const chunks = [];
++  const done = new Promise((resolve, reject) => {
++    doc.on('data', (chunk) => chunks.push(chunk));
++    doc.on('end', () => resolve(Buffer.concat(chunks)));
++    doc.on('error', reject);
++  });
++
++  doc.font('Helvetica-Bold').fontSize(12).text(SCHOOL);
++  doc.font('Helvetica-Bold').fontSize(16).text('Overdue loans');
++  doc.font('Helvetica').fontSize(10).text(`Made ${today}`);
++  doc.moveDown();
++
++  if (rows.length === 0) {
++    doc.font('Helvetica').fontSize(12).text('No loans are overdue.');
++  } else {
++    let y = drawTableHeading(doc, doc.y);
++    for (const row of rows) {
++      if (y + ROW_HEIGHT > doc.page.height - MARGIN) {
++        doc.addPage();
++        y = drawTableHeading(doc, MARGIN);
++      }
++      const days = Math.round((Date.parse(today) - Date.parse(row.dueDate)) / DAY_MS);
++      drawRow(doc, y, [row.itemName, row.borrowerName, row.dueDate, String(days)]);
++      y += ROW_HEIGHT;
++    }
++  }
++
++  doc.end();
++  return done;
++}
++
++// Draws the column titles and a rule under them. Returns the y where the first row goes.
++function drawTableHeading(doc, y) {
++  doc.font('Helvetica-Bold').fontSize(10);
++  for (const col of COLUMNS) {
++    doc.text(col.title, col.x, y, { width: col.width, align: col.align, lineBreak: false });
++  }
++  doc.moveTo(MARGIN, y + ROW_HEIGHT - 3).lineTo(doc.page.width - MARGIN, y + ROW_HEIGHT - 3).stroke();
++  return y + ROW_HEIGHT;
++}
++
++// A long name is cut short with an ellipsis so it stays on its row.
++function drawRow(doc, y, values) {
++  doc.font('Helvetica').fontSize(10);
++  COLUMNS.forEach((col, i) => {
++    doc.text(values[i], col.x, y, { width: col.width, height: ROW_HEIGHT, align: col.align, ellipsis: true });
++  });
++}
+diff --git a/test/helpers.js b/test/helpers.js
+new file mode 100644
+index 0000000..20096aa
+--- /dev/null
++++ b/test/helpers.js
+@@ -0,0 +1,53 @@
++import { once } from 'node:events';
++import { openDb } from '../src/db.js';
++import { createApp } from '../src/app.js';
++import { hashPassword } from '../src/auth.js';
++
++// Starts the API on a free port with an in-memory database.
++export async function startApi() {
++  const db = openDb(':memory:');
++  const server = createApp(db, { sessionHours: 12 }).listen(0, '127.0.0.1');
++  await once(server, 'listening');
++  const base = `http://127.0.0.1:${server.address().port}`;
++  return { db, base, close: () => new Promise((resolve) => server.close(resolve)) };
++}
++
++export function addUser(db, { email, name, role }) {
++  const result = db
++    .prepare('INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, ?)')
++    .run(email, name, hashPassword('pw-' + email), role);
++  return Number(result.lastInsertRowid);
++}
++
++export function addItem(db, name) {
++  return Number(db.prepare('INSERT INTO items (name) VALUES (?)').run(name).lastInsertRowid);
++}
++
++export function addLoan(db, { itemId, borrowerId, dueDate, returnedAt = null }) {
++  db.prepare('INSERT INTO loans (item_id, borrower_id, due_date, returned_at) VALUES (?, ?, ?, ?)').run(
++    itemId,
++    borrowerId,
++    dueDate,
++    returnedAt
++  );
++}
++
++export async function login(base, email) {
++  const res = await fetch(`${base}/login`, {
++    method: 'POST',
++    headers: { 'content-type': 'application/json' },
++    body: JSON.stringify({ email, password: 'pw-' + email }),
++  });
++  if (res.status !== 200) throw new Error(`login failed for test user: ${res.status}`);
++  return (await res.json()).token;
++}
++
++// pdfkit writes each line of text as hex inside a TJ array. Rebuilds the text, one line per TJ.
++export function pdfText(pdf) {
++  return [...pdf.toString('latin1').matchAll(/\[([^\]]*)\]\s*TJ/g)]
++    .map((m) => [...m[1].matchAll(/<([0-9a-f]*)>/gi)].map((h) => Buffer.from(h[1], 'hex').toString('latin1')).join(''))
++    .join('\n');
++}
++
++export const isoDay =(daysFromToday) =>
++  new Date(Date.now() + daysFromToday * 24 * 3600 * 1000).toISOString().slice(0, 10);
+diff --git a/test/overdue-pdf.test.js b/test/overdue-pdf.test.js
+new file mode 100644
+index 0000000..f4ff02a
+--- /dev/null
++++ b/test/overdue-pdf.test.js
+@@ -0,0 +1,95 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { addItem, addLoan, addUser, isoDay, login, pdfText, startApi } from './helpers.js';
++
++// Returns the response, its raw body as a string, and the text the PDF shows.
++async function getPdf(base, token, query = '') {
++  const res = await fetch(`${base}/loans/overdue/pdf${query}`, {
++    headers: token ? { authorization: `Bearer ${token}` } : {},
++  });
++  const raw = Buffer.from(await res.arrayBuffer());
++  return { res, body: raw.toString('latin1'), text: res.ok ? pdfText(raw) : '' };
++}
++
++function seedLoans(db) {
++  const staff = addUser(db, { email: 'staff@school.test', name: 'Sam Staff', role: 'staff' });
++  const ana = addUser(db, { email: 'ana@school.test', name: 'Ana Ortiz', role: 'member' });
++  const ben = addUser(db, { email: 'ben@school.test', name: 'Ben Keller', role: 'member' });
++  addLoan(db, { itemId: addItem(db, 'Laptop 1'), borrowerId: ana, dueDate: isoDay(-3) });
++  addLoan(db, { itemId: addItem(db, 'Laptop 2'), borrowerId: ben, dueDate: isoDay(-10) });
++  addLoan(db, { itemId: addItem(db, 'Laptop 3'), borrowerId: ana, dueDate: isoDay(5) });
++  addLoan(db, { itemId: addItem(db, 'Laptop 4'), borrowerId: ben, dueDate: isoDay(-20), returnedAt: new Date().toISOString() });
++  return { staff, ana, ben };
++}
++
++test('no login gets 401', async (t) => {
++  const api = await startApi();
++  t.after(api.close);
++  seedLoans(api.db);
++  const { res, body } = await getPdf(api.base, null);
++  assert.equal(res.status, 401);
++  assert.equal(JSON.parse(body).error.code, 'unauthorized');
++});
++
++test('a member gets 403, even with overdue loans of their own', async (t) => {
++  const api = await startApi();
++  t.after(api.close);
++  seedLoans(api.db);
++  const token = await login(api.base, 'ana@school.test');
++  const { res, body } = await getPdf(api.base, token);
++  assert.equal(res.status, 403);
++  assert.equal(JSON.parse(body).error.code, 'forbidden');
++});
++
++test('staff get the overdue loans as a PDF, most overdue first, names only', async (t) => {
++  const api = await startApi();
++  t.after(api.close);
++  seedLoans(api.db);
++  const token = await login(api.base, 'staff@school.test');
++  const { res, body, text } = await getPdf(api.base, token);
++
++  assert.equal(res.status, 200);
++  assert.equal(res.headers.get('content-type'), 'application/pdf');
++  assert.equal(res.headers.get('content-disposition'), `attachment; filename="overdue-${isoDay(0)}.pdf"`);
++  assert.equal(res.headers.get('cache-control'), 'no-store');
++  assert.ok(body.startsWith('%PDF-'));
++
++  assert.ok(text.startsWith('Northfield High School'));
++  assert.ok(text.includes(`Made ${isoDay(0)}`));
++  assert.ok(text.includes('Ana Ortiz'));
++  assert.ok(text.includes('Ben Keller'));
++  assert.ok(text.includes('Laptop 1'));
++  assert.ok(text.includes('Laptop 2'));
++  // Not overdue, or already returned: left out.
++  assert.ok(!text.includes('Laptop 3'));
++  assert.ok(!text.includes('Laptop 4'));
++  // Most overdue (Laptop 2, ten days) before Laptop 1 (three days).
++  assert.ok(text.indexOf('Laptop 2') < text.indexOf('Laptop 1'));
++  // Parents read this in the staff room: no email addresses.
++  assert.ok(!text.includes('@'));
++});
++
++test('staff with nothing overdue get a PDF that says so', async (t) => {
++  const api = await startApi();
++  t.after(api.close);
++  addUser(api.db, { email: 'staff@school.test', name: 'Sam Staff', role: 'staff' });
++  const token = await login(api.base, 'staff@school.test');
++  const { res, body, text } = await getPdf(api.base, token);
++
++  assert.equal(res.status, 200);
++  assert.equal(res.headers.get('content-type'), 'application/pdf');
++  assert.ok(body.startsWith('%PDF-'));
++  assert.ok(text.includes('Northfield High School'));
++  assert.ok(text.includes('No loans are overdue.'));
++  assert.ok(!text.includes('Item'), 'no empty table heading');
++});
++
++test('a query string the route does not take gets 400', async (t) => {
++  const api = await startApi();
++  t.after(api.close);
++  seedLoans(api.db);
++  const token = await login(api.base, 'staff@school.test');
++  const { res, body } = await getPdf(api.base, token, '?format=csv');
++  assert.equal(res.status, 400);
++  assert.equal(JSON.parse(body).error.code, 'bad_request');
++});

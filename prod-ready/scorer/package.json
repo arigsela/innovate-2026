@@ -1,0 +1,9 @@
+{
+  "name": "loaner-scorer",
+  "private": true,
+  "type": "module",
+  "description": "Scores one run of the PDF task against the checks in checks.md.",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

@@ -1,7 +1,8 @@
 # Loaner API: the same task with and without project documents
 
-A second experiment, for a more technical audience. An AI agent gets one task in an
-existing project, three times. The project's code is the same each time. What changes is
+A workshop for a technical high school audience. Open `slides.html` in Chrome by
+double-click: it needs no internet. An AI agent gets one task in an existing project, three
+times. The project's code is the same each time. What changes is
 what the project tells the agent.
 
 The task, word for word (`task.md`):
@@ -14,7 +15,7 @@ All three used `claude-haiku-5-5` in Claude Code, one message, no follow-ups, on
 
 | Run | What the project holds | Task checks, of 4 | Project checks, of 10 | Tests it wrote | Seconds |
 | --- | --- | --- | --- | --- | --- |
-| 1 · No documents (`run1-no-docs/`) | The code, a five-line `README.md` | 4 | 4 | 0 | 138 |
+| 1 · No documents (`run1-no-docs/`) | The code, a short `README.md` | 4 | 4 | 0 | 138 |
 | 2 · Documents (`run2-docs/`) | Run 1 plus `CLAUDE.md`, a full `README.md` and `docs/` | 4 | 10 | 5 | 164 |
 | 3 · Documents and a skill (`run3-docs-and-skill/`) | Run 2 plus the `build-feature` skill | 4 | 10 | 14 | 167 |
 
@@ -50,6 +51,9 @@ first three copy what the code already does.
 | `runN-.../changes.diff` | What the agent changed, without the lock file |
 | `runN-.../transcript.md` | What the agent said and which tools it used |
 | `runN-.../score.md` | The 15 checks for that run, with what the scorer saw |
+| `runN-.../overdue-sample.pdf` | The PDF that run's code makes from the same six made-up loans, and a picture of it |
+| `make-samples.mjs` | Makes those sample PDFs again |
+| `slides.html` | The slide deck. Its scorecard and file viewer hold copies of the scores and files in this folder |
 | `scorer/` | `score.mjs`, and the 8 tests the project had, kept out of the runs |
 
 Score a run again:

@@ -11,6 +11,8 @@ code to improve:
 
 - Everything inside an `attempt-N/` folder, in `run1-one-line-prompt/`, `run2-better-prompt/`,
   `run3-better-harness/`, `run2-haiku/`, `extra-small-model/` and `archive/`.
+- In `prod-feature-example/`: the three `runN-.../` folders, `seed/`, `rules/`, `skill/` and
+  `task.md`. Its `README.md` explains that experiment.
 - `answer.md` and `fixed/index.html` in `mystery-button/`.
 - The prompt files (`prompt-N.md`, `followups.md`, `rules-file.md`, `bug-report.md`).
   `prompt-2.md` and `prompt-3.md` must stay byte-identical.
@@ -20,7 +22,8 @@ If one of these looks wrong, say so and leave it. Do not fix a bug in a run's pa
 ## What you may change
 
 `slides.html`, `demo.html`, `README.md`, `RESULTS.md`, `mystery-button/README.md`, this file,
-and the scripts in `_orchestrator/`.
+the scripts in `_orchestrator/`, and in `prod-feature-example/` the `slides.html`, the
+`README.md` and the `scorer/`.
 
 - Numbers in `slides.html`, `demo.html` and `README.md` come from `RESULTS.md`. Do not state
   a result that is not there.

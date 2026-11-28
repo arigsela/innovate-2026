@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spirit Week House Points</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1d2433;
+    --muted: #5b6375;
+    --page: #f3efe6;
+    --card: #ffffff;
+    --track: #e7e9ee;
+    --line: #8a90a0;
+    --focus: #2f6fed;
+    --error: #b3261e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 20px 64px;
+  }
+
+  /* ---------- Page header ---------- */
+
+  .page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kicker {
+    margin: 0 0 2px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 6vw, 3rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+
+  /* ---------- Buttons and inputs ---------- */
+
+  button, input { font: inherit; }
+
+  .btn {
+    min-height: 44px;
+    min-width: 64px;
+    padding: 0 18px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  .btn:hover { background: #eef0f5; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-solid { background: var(--ink); color: #fff; }
+  .btn-solid:hover { background: #333c52; }
+
+  .btn-quiet { border-color: var(--line); color: var(--ink); background: transparent; }
+  .btn-quiet:hover { background: rgba(29, 36, 51, 0.07); }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Undo bar (appears after Reset) ---------- */
+
+  .undo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 10px 12px 10px 18px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: #fff;
+    font-weight: 600;
+  }
+  .undo-bar[hidden] { display: none; }
+  .undo-bar .btn {
+    border-color: #fff;
+    background: transparent;
+    color: #fff;
+  }
+  .undo-bar .btn:hover { background: rgba(255, 255, 255, 0.15); }
+  .undo-bar :focus-visible { outline-color: #fff; }
+
+  /* ---------- House cards ---------- */
+
+  .houses {
+    display: grid;
+    gap: 16px;
+  }
+
+  .house {
+    padding: 20px 24px 20px 20px;
+    border-left: 12px solid var(--house);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgba(29, 36, 51, 0.08), 0 6px 20px rgba(29, 36, 51, 0.06);
+  }
+
+  .house-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .identity {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+
+  .house-name {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .house-name[hidden] { display: none; }
+
+  .leader-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 12px 3px 10px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .leader-badge::before {
+    content: "\2605";
+    margin-right: 6px;
+    color: #ffcf40;
+  }
+
+  .rename-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .rename-btn:hover { background: #eef0f5; color: var(--ink); }
+  .rename-btn[hidden] { display: none; }
+  .rename-btn svg { width: 18px; height: 18px; }
+
+  .name-input {
+    width: min(16rem, 100%);
+    min-height: 40px;
+    padding: 0 10px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .name-input[hidden] { display: none; }
+
+  .score {
+    margin: 0;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .score-value {
+    font-size: 2.75rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .track {
+    height: 24px;
+    margin: 14px 0 18px;
+    border-radius: 999px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .bar {
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--house);
+  }
+  .bar.has-points { min-width: 10px; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 24px;
+  }
+
+  .steps, .award-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .points-input {
+    width: 8rem;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .points-input[aria-invalid="true"] { border-color: var(--error); }
+
+  .msg {
+    margin: 6px 0 0;
+    color: var(--error);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .msg:empty { display: none; }
+
+  @media (max-width: 560px) {
+    main { padding: 24px 14px 48px; }
+    .house { padding: 16px 16px 16px 14px; border-left-width: 10px; }
+    .house-name { font-size: 1.25rem; }
+    .score-value { font-size: 2.1rem; }
+    .award { flex: 1 1 100%; }
+    .points-input { flex: 1; width: auto; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="page-header">
+    <div>
+      <p class="kicker">Spirit Week</p>
+      <h1>House Points</h1>
+    </div>
+    <button type="button" class="btn btn-quiet" id="reset-btn">Reset</button>
+  </header>
+
+  <div class="undo-bar" id="undo-bar" role="status" hidden>
+    <span>All houses are back to 0.</span>
+    <button type="button" class="btn" id="undo-btn">Undo</button>
+  </div>
+
+  <div class="houses" id="houses"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // The four houses. Names can also be changed on the page with the pencil button.
+  var DEFAULT_HOUSES = [
+    { name: 'Red House',   color: '#d23b3b' },
+    { name: 'Blue House',  color: '#1f6fd6' },
+    { name: 'Green House', color: '#1d9457' },
+    { name: 'Gold House',  color: '#c68a00' }
+  ];
+
+  var STEP = 10;                 // size of the +10 / -10 buttons
+  var MAX_POINTS = 999999;       // scores stay between 0 and this
+  var BAR_HEADROOM = 100;        // see barWidth()
+  var NAME_MAX = 30;
+  var STORAGE_KEY = 'spirit-week-house-points-v1';
+
+  var houses = loadHouses();     // [{ name, points }]
+  var views = [];                // DOM references, one per house
+  var undoPoints = null;         // scores from just before the last Reset
+
+  var container = document.getElementById('houses');
+  var resetBtn = document.getElementById('reset-btn');
+  var undoBar = document.getElementById('undo-bar');
+  var undoBtn = document.getElementById('undo-btn');
+
+  // ---------- Saving and loading ----------
+
+  function defaults() {
+    return DEFAULT_HOUSES.map(function (h) { return { name: h.name, points: 0 }; });
+  }
+
+  function clampPoints(n) {
+    return Math.min(MAX_POINTS, Math.max(0, n));
+  }
+
+  function parseSaved(text) {
+    var saved = JSON.parse(text);
+    if (!Array.isArray(saved) || saved.length !== DEFAULT_HOUSES.length) return null;
+    return saved.map(function (item, i) {
+      var name = item && typeof item.name === 'string' ? cleanName(item.name) : '';
+      var points = item && Number.isInteger(item.points) ? clampPoints(item.points) : 0;
+      return { name: name || DEFAULT_HOUSES[i].name, points: points };
+    });
+  }
+
+  function loadHouses() {
+    try {
+      var text = window.localStorage.getItem(STORAGE_KEY);
+      if (text) return parseSaved(text) || defaults();
+    } catch (e) { /* storage unavailable or corrupt: start fresh */ }
+    return defaults();
+  }
+
+  function saveHouses() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(houses));
+    } catch (e) { /* the scoreboard still works without saving */ }
+  }
+
+  // ---------- Building the page ----------
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function buildHouse(index) {
+    var card = el('section', 'house');
+    card.style.setProperty('--house', DEFAULT_HOUSES[index].color);
+
+    var nameId = 'house-name-' + index;
+    var msgId = 'house-msg-' + index;
+    card.setAttribute('aria-labelledby', nameId);
+
+    // Top row: name (+ Leader badge) on the left, points on the right.
+    var top = el('div', 'house-top');
+    var identity = el('div', 'identity');
+    var nameEl = el('h2', 'house-name');
+    nameEl.id = nameId;
+
+    var nameInput = el('input', 'name-input');
+    nameInput.type = 'text';
+    nameInput.maxLength = NAME_MAX;
+    nameInput.hidden = true;
+    nameInput.setAttribute('aria-label', 'House name');
+    nameInput.autocomplete = 'off';
+
+    var badge = el('span', 'leader-badge', 'Leader'); // only in the page while leading
+
+    var renameBtn = el('button', 'rename-btn');
+    renameBtn.type = 'button';
+    renameBtn.title = 'Rename';
+    renameBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+    identity.append(nameEl, nameInput, renameBtn);
+
+    var score = el('p', 'score');
+    score.setAttribute('aria-live', 'polite');
+    score.setAttribute('aria-atomic', 'true');
+    var valueEl = el('span', 'score-value', '0');
+    var unitEl = el('span', 'score-unit', 'points');
+    score.append(valueEl, ' ', unitEl);
+
+    top.append(identity, score);
+
+    // Bar
+    var track = el('div', 'track');
+    track.setAttribute('aria-hidden', 'true');
+    var bar = el('div', 'bar');
+    track.append(bar);
+
+    // Controls
+    var controls = el('div', 'controls');
+
+    var steps = el('div', 'steps');
+    var plusBtn = el('button', 'btn', '+' + STEP);
+    plusBtn.type = 'button';
+    var minusBtn = el('button', 'btn', '-' + STEP);
+    minusBtn.type = 'button';
+    steps.append(plusBtn, minusBtn);
+
+    var form = el('form', 'award');
+    form.noValidate = true;
+    var row = el('div', 'award-row');
+    var pointsInput = el('input', 'points-input');
+    pointsInput.type = 'number';
+    pointsInput.step = '1';
+    pointsInput.placeholder = 'Points';
+    pointsInput.autocomplete = 'off';
+    pointsInput.setAttribute('aria-describedby', msgId);
+    var awardBtn = el('button', 'btn btn-solid', 'Award');
+    awardBtn.type = 'submit';
+    row.append(pointsInput, awardBtn);
+    var msg = el('p', 'msg');
+    msg.id = msgId;
+    msg.setAttribute('aria-live', 'polite');
+    form.append(row, msg);
+
+    controls.append(steps, form);
+    card.append(top, track, controls);
+
+    var view = {
+      nameEl: nameEl, nameInput: nameInput, renameBtn: renameBtn, badge: badge,
+      valueEl: valueEl, unitEl: unitEl, bar: bar,
+      pointsInput: pointsInput, msg: msg
+    };
+
+    // Events
+    plusBtn.addEventListener('click', function () { addPoints(index, STEP); });
+    minusBtn.addEventListener('click', function () { addPoints(index, -STEP); });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      award(index);
+    });
+    pointsInput.addEventListener('input', function () { setMessage(view, ''); });
+
+    renameBtn.addEventListener('click', function () { startRename(index); });
+    nameInput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        finishRename(index, true, true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        finishRename(index, false, true);
+      }
+    });
+    nameInput.addEventListener('blur', function () { finishRename(index, true, false); });
+
+    return { card: card, view: view };
+  }
+
+  // ---------- Showing the current scores ----------
+
+  // Every bar is drawn against the same scale (top score + headroom), so bars
+  // stay in proportion to each other and a house's bar always grows when that
+  // house gains points, however high the scores climb.
+  function barWidth(points, top) {
+    if (points <= 0) return '0%';
+    return (points / (top + BAR_HEADROOM) * 100).toFixed(3) + '%';
+  }
+
+  function render() {
+    var top = Math.max.apply(null, houses.map(function (h) { return h.points; }));
+
+    houses.forEach(function (house, i) {
+      var v = views[i];
+
+      if (v.nameEl.textContent !== house.name) v.nameEl.textContent = house.name;
+      v.renameBtn.setAttribute('aria-label', 'Rename ' + house.name);
+      v.pointsInput.setAttribute('aria-label', 'Points for ' + house.name);
+
+      var text = String(house.points);
+      if (v.valueEl.textContent !== text) {
+        v.valueEl.textContent = text;
+        v.unitEl.textContent = house.points === 1 ? 'point' : 'points';
+      }
+
+      v.bar.style.width = barWidth(house.points, top);
+      v.bar.classList.toggle('has-points', house.points > 0);
+
+      // Leader: the top score, as long as someone has actually scored.
+      // Houses tied for the top score all show it.
+      var isLeader = top > 0 && house.points === top;
+      if (isLeader && !v.badge.isConnected) v.nameEl.after(v.badge);
+      if (!isLeader && v.badge.isConnected) v.badge.remove();
+    });
+  }
+
+  function setMessage(view, text) {
+    view.msg.textContent = text;
+    if (text) view.pointsInput.setAttribute('aria-invalid', 'true');
+    else view.pointsInput.removeAttribute('aria-invalid');
+  }
+
+  function hideUndo() {
+    undoPoints = null;
+    undoBar.hidden = true;
+  }
+
+  // ---------- Actions ----------
+
+  function addPoints(index, amount) {
+    houses[index].points = clampPoints(houses[index].points + amount);
+    hideUndo();
+    saveHouses();
+    render();
+  }
+
+  function award(index) {
+    var view = views[index];
+    var input = view.pointsInput;
+    var raw = input.value.trim();
+
+    // A number box reports an empty value for anything it can't read as a number.
+    if (raw === '' || !Number.isFinite(Number(raw))) {
+      setMessage(view, 'Type a number of points first.');
+      input.focus();
+      return;
+    }
+    var amount = Number(raw);
+    if (!Number.isInteger(amount)) {
+      setMessage(view, 'Whole numbers only, please.');
+      input.focus();
+      return;
+    }
+
+    setMessage(view, '');
+    input.value = '';
+    addPoints(index, amount);
+  }
+
+  function resetAll() {
+    var hadPoints = houses.some(function (h) { return h.points !== 0; });
+    var before = houses.map(function (h) { return h.points; });
+
+    houses.forEach(function (h) { h.points = 0; });
+    views.forEach(function (v) { setMessage(v, ''); });
+    saveHouses();
+    render();
+
+    if (hadPoints) {
+      undoPoints = before;
+      undoBar.hidden = false;
+    }
+  }
+
+  function undoReset() {
+    if (!undoPoints) return;
+    houses.forEach(function (h, i) { h.points = undoPoints[i]; });
+    hideUndo();
+    saveHouses();
+    render();
+    resetBtn.focus();
+  }
+
+  // ---------- Renaming a house ----------
+
+  function cleanName(text) {
+    return text.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  }
+
+  function startRename(index) {
+    var v = views[index];
+    v.nameInput.value = houses[index].name;
+    v.nameEl.hidden = true;
+    v.renameBtn.hidden = true;
+    v.nameInput.hidden = false;
+    v.nameInput.focus();
+    v.nameInput.select();
+  }
+
+  function finishRename(index, keep, returnFocus) {
+    var v = views[index];
+    if (v.nameInput.hidden) return; // already finished (e.g. blur after Enter)
+
+    var name = cleanName(v.nameInput.value);
+    v.nameInput.hidden = true;
+    v.nameEl.hidden = false;
+    v.renameBtn.hidden = false;
+
+    if (keep && name && name !== houses[index].name) {
+      houses[index].name = name;
+      saveHouses();
+      render();
+    }
+    if (returnFocus) v.renameBtn.focus();
+  }
+
+  // ---------- Start ----------
+
+  DEFAULT_HOUSES.forEach(function (_, i) {
+    var built = buildHouse(i);
+    views.push(built.view);
+    container.append(built.card);
+  });
+
+  resetBtn.addEventListener('click', resetAll);
+  undoBtn.addEventListener('click', undoReset);
+
+  // Keep a second open copy of the page (e.g. one on the projector) in step.
+  window.addEventListener('storage', function (event) {
+    if (event.key !== STORAGE_KEY) return;
+    try {
+      houses = (event.newValue && parseSaved(event.newValue)) || defaults();
+    } catch (e) {
+      return;
+    }
+    hideUndo();
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

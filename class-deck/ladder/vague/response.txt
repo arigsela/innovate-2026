@@ -1,0 +1,16 @@
+The scoreboard is built as a single self-contained file, `index.html`, but I haven't seen it run: this session blocked launching Chrome and Node, so it is untested in a browser. I read through the code carefully instead; open it and give it a quick click-through before you put it on a projector.
+
+What's on the page:
+
+- **Header and week strip:** the title, the current day and theme, and a Monday–Friday strip showing each day's theme and who won it.
+- **Leader and summary:** who's in front and by how much, plus events scored, points awarded and days left.
+- **Standings:** ranked bars with totals, the gap to the leader, and arrows for places gained or lost since the previous day. Hovering a row shows that team's day-by-day points.
+- **Points by day and event results:** a table of teams against days, and a list of every scored event.
+- **Manage scores:** a dialog for adding, editing and deleting events, and for changing the title, teams (2–8), team colours, daily themes and which day is "today".
+- **Display options:** a light/dark toggle, a full-screen button, and a layout that adapts to phones.
+
+Things to know before you use it:
+
+- **Sample data:** I assumed four classes (Freshmen, Sophomores, Juniors, Seniors) and made up six events so the layout isn't empty. A banner at the top says so and has a "Remove sample scores" button.
+- **Scores live in one browser:** they are saved in that browser's local storage, so other devices won't see updates. A second window on the same computer does update when you close the Manage dialog, and Export/Import moves scores between machines. Live viewing on everyone's phones would need a small backend.
+- **Team colours:** I couldn't run the colour-blind safety check on the default four colours (blue, orange, aqua, pink). Every row is also labelled by name, so nothing depends on colour alone.

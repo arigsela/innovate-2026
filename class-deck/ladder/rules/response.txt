@@ -1,0 +1,14 @@
+The scoreboard is in `scoreboard.html`; double-click it to open. I could not test it: running a browser or Node was blocked in this session, so it has only been checked by reading the code.
+
+It is one self-contained file with no libraries and nothing loaded from the internet. Each team has a card with its score, a box to type points, and Add and Subtract buttons.
+
+How your rules are handled:
+- **Never below 0:** subtracting more than a team has stops the score at 0 and says so on the card. Subtracting from a team already at 0 changes nothing and shows a message.
+- **Whole number greater than 0:** anything else (blank, `0`, `-5`, `2.5`, `abc`) shows a friendly yellow message on that team's card and leaves the points alone.
+- **Comments:** every section of the HTML, CSS and JavaScript has a short comment above it.
+
+Things I chose that you didn't specify:
+- **Teams:** Freshmen, Sophomores, Juniors and Seniors. The names and colors are a short list at the top of the script, so they are easy to change.
+- **Saved scores:** scores are kept in the browser, so they should survive a refresh or closing the page during the week.
+- **Extras:** a "Reset all scores" button that asks before clearing, a "Leading" badge on the top team (or tied teams), and a line under the title saying who is ahead. Pressing Enter in the box adds points.
+- **Very large numbers:** a number too large for the browser to count exactly (about 16 digits or more) is rejected with a message.

@@ -15,6 +15,7 @@ Neither needs internet or a web server.
 | --- | --- |
 | `slides.html` | The slide deck. The pages inside the slides are the real pages from this repo, and you can click them. |
 | `demo.html` | A plain list of links to every page, its chat transcript, its screenshots and its test results. |
+| `class-deck/index.html` | A second deck for the same material, built for a classroom: the room votes by raising hands and plays for house points. |
 
 Keys in `slides.html`: Right or Space for the next step, Left to go back, `N` for speaker
 notes, `F` for full screen. After you click inside a live page, move the mouse off it before
@@ -58,6 +59,7 @@ at home with the worksheet in `mystery-button/README.md`.
 | `mystery-button/` | The page, the agent's explanation, the three bugs with broken and fixed copies, and the worksheet. |
 | `docs/instructions.md` | The brief given to the agent that set up, ran and tested everything. |
 | `_orchestrator/` | The scripts that ran and tested the tries, and the list of checks (`test-checks.md`). |
+| `class-deck/` | The classroom deck (`index.html`): four rounds the room votes on by raising hands. Its `README.md` lists what was recorded for it. |
 | `prod-feature-example/` | A second, more technical workshop: one task in an existing project, with and without project documents. It has its own `slides.html` and `README.md`. |
 | `archive/grade-checker/` | An earlier version of the demo with a different app. |
 | `assets/fonts/` | The fonts `slides.html` uses, so that it works offline. |

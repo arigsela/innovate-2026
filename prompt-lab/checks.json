@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "kind": "prompt",
+    "do": "Load the page.",
+    "expect": "Four houses, each with +10, -10, a number box and Award. A Reset button."
+  },
+  {
+    "id": 2,
+    "kind": "prompt",
+    "do": "Click +10 twice on the first house.",
+    "expect": "The first house shows 20. The other houses do not change."
+  },
+  {
+    "id": 3,
+    "kind": "prompt",
+    "do": "Click -10 on the second house while it has 0.",
+    "expect": "The second house stays at 0."
+  },
+  {
+    "id": 4,
+    "kind": "prompt",
+    "do": "Type 25 in the third house's box and click Award.",
+    "expect": "The third house shows 25."
+  },
+  {
+    "id": 5,
+    "kind": "prompt",
+    "do": "Type -5 in the first house's box and click Award.",
+    "expect": "A friendly message on the page. Points do not change."
+  },
+  {
+    "id": 6,
+    "kind": "prompt",
+    "do": "Click +10 twice on the first house and once on the second.",
+    "expect": "Only the first house shows the word Leader."
+  },
+  {
+    "id": 7,
+    "kind": "prompt",
+    "do": "Give points to the first and second houses, then click Reset.",
+    "expect": "Every house is back to 0."
+  },
+  {
+    "id": 8,
+    "kind": "prompt",
+    "do": "Give the second house 50 points, then take the first house from 10 to 40.",
+    "expect": "The first house's bar gets longer."
+  },
+  {
+    "id": 9,
+    "kind": "school",
+    "do": "Load the page.",
+    "expect": "The houses are Gryffindor, Hufflepuff, Ravenclaw, Slytherin, in that order."
+  },
+  {
+    "id": 10,
+    "kind": "school",
+    "do": "Give every house 10 points.",
+    "expect": "Each bar is filled with its house's main colour: scarlet, yellow, dark blue, dark green."
+  },
+  {
+    "id": 11,
+    "kind": "school",
+    "do": "Type 60 in the first house's box and click Award.",
+    "expect": "A friendly message on the page. Points do not change."
+  },
+  {
+    "id": 12,
+    "kind": "school",
+    "do": "Click +10 once on the first house and once on the second.",
+    "expect": "Nobody shows Leader. The first and second houses show Tied."
+  },
+  {
+    "id": 13,
+    "kind": "school",
+    "do": "Click +10 twice on the first house, then reload the page.",
+    "expect": "The first house still shows 20."
+  },
+  {
+    "id": 14,
+    "kind": "school",
+    "do": "Look at the page at a phone's width, 360 pixels.",
+    "expect": "No sideways scrolling."
+  }
+]

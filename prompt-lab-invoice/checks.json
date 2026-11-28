@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "kind": "prompt",
+    "do": "Load the page.",
+    "expect": "One item row with Description, Quantity and Unit price boxes; an Add item button; a Subtotal and a Total."
+  },
+  {
+    "id": 2,
+    "kind": "prompt",
+    "do": "In the first row type quantity 2 and unit price 19.99.",
+    "expect": "Subtotal shows $39.98."
+  },
+  {
+    "id": 3,
+    "kind": "prompt",
+    "do": "Do check 2, click Add item, and in the new row type quantity 1 and unit price 5.00.",
+    "expect": "Subtotal shows $44.98."
+  },
+  {
+    "id": 4,
+    "kind": "prompt",
+    "do": "Make the two rows of check 3, then change the first row's quantity to -1.",
+    "expect": "A friendly message on the page, and Subtotal shows $5.00."
+  },
+  {
+    "id": 5,
+    "kind": "prompt",
+    "do": "Make the two rows of check 3, then remove the second row.",
+    "expect": "One row left, and Subtotal shows $39.98."
+  },
+  {
+    "id": 6,
+    "kind": "prompt",
+    "do": "In the first row type quantity 3 and unit price 0.10.",
+    "expect": "Subtotal shows exactly $0.30."
+  },
+  {
+    "id": 7,
+    "kind": "prompt",
+    "do": "In the first row type quantity 1 and unit price 100.00, then type 10 in the Discount % box.",
+    "expect": "Discount shows $10.00."
+  },
+  {
+    "id": 8,
+    "kind": "prompt",
+    "do": "Fill two rows, then click New invoice.",
+    "expect": "One empty row, and Subtotal shows $0.00."
+  },
+  {
+    "id": 9,
+    "kind": "school",
+    "do": "Load the page.",
+    "expect": "The company name Riverbend Bike Repair is shown."
+  },
+  {
+    "id": 10,
+    "kind": "school",
+    "do": "In the first row type quantity 1 and unit price 100.00.",
+    "expect": "Tax shows $8.25 and Total shows $108.25."
+  },
+  {
+    "id": 11,
+    "kind": "school",
+    "do": "In the first row type quantity 1 and unit price 6.00.",
+    "expect": "Tax shows $0.50 and Total shows $6.50."
+  },
+  {
+    "id": 12,
+    "kind": "school",
+    "do": "In the first row type quantity 1 and unit price 100.00, then type 25 in the Discount % box.",
+    "expect": "A friendly message, Discount $0.00 and Total $108.25."
+  },
+  {
+    "id": 13,
+    "kind": "school",
+    "do": "Load the page.",
+    "expect": "An invoice number like INV-2026-0001 is shown."
+  },
+  {
+    "id": 14,
+    "kind": "school",
+    "do": "In the first row type quantity 1 and unit price 400.00, then change the price to 600.00.",
+    "expect": "The words \"Manager approval needed\" show at 600.00 and not at 400.00."
+  }
+]

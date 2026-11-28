@@ -10,5 +10,6 @@
   "labels": {
     "request": "FROM THE REQUEST",
     "rules": "THE SCHOOL'S OWN RULES"
-  }
+  },
+  "checksList": "checks.json"
 }

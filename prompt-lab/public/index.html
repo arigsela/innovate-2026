@@ -108,6 +108,11 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 #checks .PASS::before { content: '✓'; color: var(--good); font-weight: 700; }
 #checks .FAIL::before { content: '✗'; color: var(--bad); font-weight: 700; }
 #checks .CHECK::before { content: '?'; color: #FFD23F; font-weight: 700; }
+#checks .c .name { overflow: hidden; text-overflow: ellipsis; }
+#checks .ai { margin-left: auto; flex: none; font: 700 .8em 'Space Grotesk', Arial, sans-serif; padding: .05em .5em; border-radius: 999px; border: 2px solid var(--line); }
+#checks .ai.PASS { color: var(--good); border-color: var(--good); }
+#checks .ai.FAIL { color: var(--bad); border-color: var(--bad); }
+#checks .ai.differ { background: #4A3A10; border-color: #FFD23F; color: #FFD23F; }
 #checks .sep { grid-column: 1 / -1; color: var(--soft); font: 600 .85em 'Space Grotesk', Arial, sans-serif; letter-spacing: .1em; margin-top: .3em; }
 
 /* === VERSIONS === */
@@ -145,7 +150,8 @@ footer:empty::before { content: 'Every run becomes a version here. Click one to 
         <div id="changes"></div>
         <div class="controls">
           <select id="presets" title="Put a ready-made request in the box"><option value="">Start from…</option></select>
-          <button class="btn" id="rules" title="Put the school's rules file in the project folder">Rules file: off</button>
+          <button class="btn" id="rules" title="Put the rules file in the project folder">Rules file: off</button>
+          <button class="btn" id="watch" title="Run the checks in a Chrome window you can see, slowed down">Watch checks: off</button>
           <button class="btn" id="run" title="Cmd or Ctrl + Enter">Run ▶</button>
           <div id="message"></div>
         </div>
@@ -185,7 +191,7 @@ footer:empty::before { content: 'Every run becomes a version here. Click one to 
     </section>
 
     <section class="panel">
-      <div class="head">3 · THE PAGE IT BUILT <span class="right"><button class="btn" id="reload">Reload ↻</button><button class="btn" id="open">Open ↗</button><button class="btn" id="showchecks">Checks</button></span></div>
+      <div class="head">3 · THE PAGE IT BUILT <span class="right"><button class="btn" id="reload">Reload ↻</button><button class="btn" id="open">Open ↗</button><button class="btn" id="showchecks">Checks</button><button class="btn" id="aitest" title="A second Claude session opens this page in its own Chrome window and tests it by clicking and typing">Claude tests it ▶</button></span></div>
       <div class="body">
         <div id="stage"></div>
         <div id="checks"></div>
@@ -204,6 +210,7 @@ let selected = 0;         // the version shown
 let compare = 0;          // a second version shown beside it, or 0
 let watching = 0;         // the version whose live stream is on screen
 let rulesOn = false;
+let watchOn = false;
 let checksOpen = false;
 let labels = { request: 'FROM THE REQUEST', rules: 'FROM THE RULES FILE' };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -231,6 +238,14 @@ fetch('/api/info').then((r) => r.json()).then((info) => {
 });
 $('presets').addEventListener('change', (e) => { if (e.target.value) { $('prompt').value = e.target.value; drawChanges(); } e.target.value = ''; $('prompt').focus(); });
 $('rules').addEventListener('click', () => { rulesOn = !rulesOn; $('rules').classList.toggle('on', rulesOn); $('rules').textContent = `Rules file: ${rulesOn ? 'on' : 'off'}`; });
+$('watch').addEventListener('click', () => { watchOn = !watchOn; $('watch').classList.toggle('on', watchOn); $('watch').textContent = `Watch checks: ${watchOn ? 'on' : 'off'}`; });
+$('aitest').addEventListener('click', async () => {
+  const r = runs.get(selected); if (!r) return;
+  const going = r.ai && r.ai.status === 'running';
+  const res = await fetch('/api/aitest', { method: 'POST', body: JSON.stringify({ n: r.n, stop: going }) });
+  if (!res.ok) { $('message').textContent = (await res.json()).error || 'That did not work.'; return; }
+  $('message').textContent = ''; checksOpen = true; $('showchecks').classList.add('on'); drawChecks();
+});
 $('prompt').addEventListener('input', drawChanges);
 $('prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); } });
 $('run').addEventListener('click', run);
@@ -241,7 +256,7 @@ $('showchecks').addEventListener('click', () => { checksOpen = !checksOpen; $('s
 
 async function run() {
   $('message').textContent = '';
-  const res = await fetch('/api/run', { method: 'POST', body: JSON.stringify({ prompt: $('prompt').value, rules: rulesOn }) });
+  const res = await fetch('/api/run', { method: 'POST', body: JSON.stringify({ prompt: $('prompt').value, rules: rulesOn, show: watchOn }) });
   const out = await res.json();
   if (!res.ok) { $('message').textContent = out.error || 'That did not work.'; return; }
   watching = out.n; selected = out.n; compare = 0;
@@ -271,6 +286,7 @@ const PHASES = {
   tool:    { nodes: ['agent', 'tool', 'files'], edges: ['tool', 'save', 'back'], text: 'Claude Code runs the tool' },
   answer:  { nodes: ['model', 'agent'], edges: ['reply'], text: 'The model writes its answer' },
   page:    { nodes: ['files', 'page'], edges: ['page'], text: 'The page opens in the browser' },
+  map:     { nodes: ['page', 'model'], edges: [], text: 'A second AI reads the page to find its boxes and buttons' },
   check:   { nodes: ['page', 'check'], edges: ['check'], text: 'Checking the page' },
   scored:  { nodes: [], edges: [], text: 'Done' },
   stopped: { nodes: [], edges: [], text: 'The run ended without a page' },
@@ -322,7 +338,9 @@ function drawDiagram() {
   const sc = r && r.score && !r.score.failed ? r.score : null;
   $('d-check').textContent = sc ? `${sc.prompt[0]} of ${sc.prompt[1]}` + (sc.school ? ` · ${sc.school[0]} of ${sc.school[1]}` : '') : (ph && ph.name === 'check' ? 'testing…' : '14 tests');
   if (sc) node('check').classList.add('done');
+  if (ph && ph.name === 'check' && r && r.score && r.score.partial) text = `Checking the page: ${r.score.checks.length} of ${r.score.prompt[1] + r.score.school[1]} done` + (r.show ? ', in the Chrome window' : '');
   if (ph && ph.name === 'scored' && r) text = r.error ? r.error : `Finished: ${r.seconds} seconds`;
+  if (r && r.ai && r.ai.status === 'running' && r.status !== 'running') { text = `Claude is testing the page in its own browser: ${r.ai.results.length} done · ${r.ai.step || 'working'}`; node('model').classList.add('on'); node('page').classList.add('on'); node('check').classList.add('on'); }
   if (r && r.status !== 'running' && r.error && (!ph || ph.name === 'stopped')) text = r.error;
   $('now-what').textContent = text;
   const lines = r ? r.lines || 0 : 0;
@@ -362,9 +380,29 @@ function drawStage(force) {
 }
 function drawChecks() {
   const r = runs.get(selected), box = $('checks');
-  if (!checksOpen || !r || !r.score || r.score.failed) { box.innerHTML = checksOpen && r && r.score && r.score.failed ? '<div class="sep">THE CHECKS COULD NOT RUN</div>' : ''; return; }
-  const row = (c) => `<div class="c ${c.verdict}" title="${esc(c.why).replace(/"/g, '&quot;')}">${c.id}. ${esc(c.title)}</div>`;
-  box.innerHTML = `<div class="sep">${esc(labels.request)}</div>` + r.score.checks.filter((c) => c.kind === 'prompt').map(row).join('') + `<div class="sep">${esc(labels.rules)}</div>` + r.score.checks.filter((c) => c.kind !== 'prompt').map(row).join('');
+  const ai = r && r.ai;
+  $('aitest').textContent = ai && ai.status === 'running' ? 'Stop Claude ■' : 'Claude tests it ▶';
+  $('aitest').classList.toggle('on', Boolean(ai && ai.status === 'running'));
+  if (!checksOpen || !r) { box.innerHTML = ''; return; }
+  const sc = r.score && !r.score.failed ? r.score : null;
+  const said = new Map((ai ? ai.results : []).map((x) => [x.id, x]));
+  const row = (c) => {
+    const a = said.get(c.id);
+    const differ = a && c.verdict !== 'CHECK' && a.verdict !== c.verdict;
+    const mark = a ? `<span class="ai ${a.verdict}${differ ? ' differ' : ''}" title="${esc(a.saw).replace(/"/g, '&quot;')}">CLAUDE ${a.verdict === 'PASS' ? '✓' : '✗'}</span>` : '';
+    return `<div class="c ${c.verdict}" title="${esc(c.why).replace(/"/g, '&quot;')}"><span class="name">${c.id}. ${esc(c.title)}</span>${mark}</div>`;
+  };
+  let html = '';
+  if (ai) {
+    const state = ai.status === 'running' ? `${ai.results.length} done · ${esc(ai.step || 'working')}…` : (ai.error ? esc(ai.error) : `finished in ${ai.seconds} s` + (typeof ai.cost === 'number' ? ` · ${(ai.cost * 100).toFixed(1)}¢` : ''));
+    html += `<div class="sep" style="color:var(--accent)">CLAUDE'S OWN TEST · ${state} · AN OPINION, NOT A MEASUREMENT · YELLOW = IT DISAGREES WITH THE SCRIPT</div>`;
+  }
+  if (sc) {
+    html += `<div class="sep">${esc(labels.request)}${sc.partial ? ' · CHECKING…' : ''}</div>` + sc.checks.filter((c) => c.kind === 'prompt').map(row).join('');
+    html += `<div class="sep">${esc(labels.rules)}</div>` + sc.checks.filter((c) => c.kind !== 'prompt').map(row).join('');
+  } else if (r.score && r.score.failed) html += '<div class="sep">THE CHECKS COULD NOT RUN</div>';
+  else if (ai) html += ai.results.map((a) => `<div class="c ${a.verdict}" title="${esc(a.saw).replace(/"/g, '&quot;')}"><span class="name">${a.id}. ${esc(a.saw)}</span></div>`).join('');
+  box.innerHTML = html;
 }
 
 /* === THE VERSION STRIP === */
@@ -417,6 +455,9 @@ events.onmessage = (m) => {
   if (e.type === 'code') { r.code += e.text; r.lines = (r.lines || 0) + e.text.split('\n').length - 1; if (e.n === watching) { $('code').textContent = tail(r.code); drawDiagram(); } }
   if (e.type === 'say') { r.say += e.text; if (e.n === watching) { $('say').innerHTML = rich(r.say); $('say').scrollTop = $('say').scrollHeight; } }
   if (e.type === 'scoring') drawVersions();
+  if (e.type === 'check') { r.score = e.score; drawVersions(); drawChecks(); if (e.n === watching) drawDiagram(); }
+  if (e.type === 'map') r.map = e.map;
+  if (e.type === 'ai') { r.ai = e.ai; drawChecks(); if (e.n === watching) drawDiagram(); }
   if (e.type === 'score') { r.score = e.score; drawVersions(); drawChecks(); }
 };
 events.onerror = () => { $('state').textContent = 'LAB NOT RUNNING'; };

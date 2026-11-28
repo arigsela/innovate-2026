@@ -1,6 +1,6 @@
 {
   "id": "invoice",
-  "title": "Prompt Lab · Invoices",
+  "title": "Prompt Lab \u00b7 Invoices",
   "port": 4174,
   "oneLine": "make an invoice page for our bike shop",
   "requestFile": "request.md",
@@ -10,5 +10,7 @@
   "labels": {
     "request": "FROM THE REQUEST",
     "rules": "THE COMPANY'S OWN RULES"
-  }
+  },
+  "checksList": "checks.json",
+  "mapPrompt": "map-prompt.md"
 }

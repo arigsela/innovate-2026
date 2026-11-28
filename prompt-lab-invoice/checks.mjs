@@ -1,7 +1,15 @@
-// Checks one invoice page. Usage: node checks.mjs <folder> [page-file] [--fast]
-// It drives the installed Google Chrome, headless, through playwright-core, as
+// Checks one invoice page.
+//   node checks.mjs <folder> [page-file] [--fast] [--map map.json] [--show]
+//
+// It drives the installed Google Chrome through playwright-core, as
 // ../_orchestrator/run_tests.mjs does, and writes test-results.json in the same shape.
 // Checks 1 to 8 come from request.md. Checks 9 to 14 come from rules-file.md.
+//
+// --map   A page map: CSS selectors that say where the page keeps its rows, boxes, buttons
+//         and amounts (see map-prompt.md). Without it the script guesses from labels.
+// --show  Use one visible Chrome window, slowed down, with the check's name on the page.
+//
+// As each check ends, one line starting with @@ is printed, so the lab can show it at once.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -13,36 +21,71 @@ const { chromium } = require('playwright-core');
 
 const args = process.argv.slice(2);
 const fast = args.includes('--fast');
-const pos = args.filter((a) => !a.startsWith('--'));
+const showWindow = args.includes('--show');
+const mapAt = args.indexOf('--map');
+const pos = args.filter((a, i) => !a.startsWith('--') && !(mapAt >= 0 && i === mapAt + 1));
 const folder = path.resolve(pos[0]);
 const pageFile = pos[1] || 'index.html';
+let map = null;
+if (mapAt >= 0) { try { map = JSON.parse(fs.readFileSync(args[mapAt + 1], 'utf8')); } catch { map = null; } }
 
 // Runs in the page. Finds the item rows, the discount box and the buttons, and tags them.
-function scan() {
+function scan(map) {
   const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const hint = (e) => [e.id, e.name, e.placeholder, e.getAttribute('aria-label'), ...[...(e.labels || [])].map((l) => l.innerText)].join(' ').toLowerCase();
   const inputs = [...document.querySelectorAll('input, textarea')].filter((e) => visible(e) && !['hidden', 'button', 'submit', 'checkbox', 'radio', 'date', 'file'].includes(e.type));
   const buttons = [...document.querySelectorAll('button, input[type=button], input[type=submit], a[role=button]')].filter(visible);
   const label = (b) => (b.innerText || b.value || b.getAttribute('aria-label') || b.title || '').replace(/\s+/g, ' ').trim();
-  const removes = buttons.filter((b) => /^(remove|delete|×|x|✕|🗑)/i.test(label(b)) || /remove|delete/i.test(b.getAttribute('aria-label') || b.title || ''));
-  const quantities = inputs.filter((e) => /qty|quantity/.test(hint(e)));
-  const prices = inputs.filter((e) => /price|rate|cost|amount/.test(hint(e)) && !/discount/.test(hint(e)));
-  document.querySelectorAll('[data-chk]').forEach((e) => e.removeAttribute('data-chk'));
-  // A row is found from its quantity box and its price box; the description box is not needed.
-  const rows = Math.min(quantities.length, prices.length);
-  for (let i = 0; i < rows; i++) { quantities[i].setAttribute('data-chk', `q${i}`); prices[i].setAttribute('data-chk', `p${i}`); }
-  removes.forEach((b, i) => b.setAttribute('data-chk', `r${i}`));
-  const discount = inputs.find((e) => /discount/.test(hint(e)));
-  if (discount) discount.setAttribute('data-chk', 'discount');
+  const pick = (selector, root) => { if (!selector) return null; try { const e = (root || document).querySelector(selector); return e && visible(e) ? e : null; } catch { return null; } };
   const find = (re) => buttons.find((b) => re.test(label(b)));
-  const add = find(/^\+?\s*add\b/i); if (add) add.setAttribute('data-chk', 'add');
-  const fresh = find(/^(new invoice|new|clear|reset|start over)/i); if (fresh) fresh.setAttribute('data-chk', 'new');
+  document.querySelectorAll('[data-chk]').forEach((e) => e.removeAttribute('data-chk'));
+
+  let rows = 0, removes = 0, descriptions = 0, mapped = false;
+  // 1. With a page map: the rows and their boxes are where the map says.
+  if (map && map.row && map.quantity && map.price) {
+    let found = [];
+    try { found = [...document.querySelectorAll(map.row)].filter(visible); } catch { found = []; }
+    found = found.filter((row) => pick(map.quantity, row) && pick(map.price, row));
+    if (found.length) {
+      mapped = true;
+      found.forEach((row, i) => {
+        pick(map.quantity, row).setAttribute('data-chk', `q${i}`);
+        pick(map.price, row).setAttribute('data-chk', `p${i}`);
+        const r = pick(map.remove, row); if (r) { r.setAttribute('data-chk', `r${i}`); removes++; }
+        if (pick(map.description, row)) descriptions++;
+      });
+      rows = found.length;
+    }
+  }
+  // 2. Without one, or when the map fits nothing: guess from what the boxes are called.
+  if (!mapped) {
+    const quantities = inputs.filter((e) => /qty|quantity/.test(hint(e)));
+    const prices = inputs.filter((e) => /price|rate|cost|amount/.test(hint(e)) && !/discount|tax/.test(hint(e)));
+    rows = Math.min(quantities.length, prices.length);
+    for (let i = 0; i < rows; i++) { quantities[i].setAttribute('data-chk', `q${i}`); prices[i].setAttribute('data-chk', `p${i}`); }
+    const rm = buttons.filter((b) => /^(remove|delete|×|x|✕|🗑)/i.test(label(b)) || /remove|delete/i.test(b.getAttribute('aria-label') || b.title || ''));
+    rm.forEach((b, i) => b.setAttribute('data-chk', `r${i}`));
+    removes = rm.length;
+    descriptions = inputs.filter((e) => /desc|item|name/.test(hint(e)) && !/discount/.test(hint(e))).length;
+  }
+  const discount = pick(map && map.discount) || inputs.find((e) => /discount/.test(hint(e)));
+  if (discount) discount.setAttribute('data-chk', 'discount');
+  const add = pick(map && map.add) || find(/^\+?\s*add\b/i); if (add) add.setAttribute('data-chk', 'add');
+  const fresh = pick(map && map.newInvoice) || find(/^(new invoice|new|clear|reset|start over)/i); if (fresh) fresh.setAttribute('data-chk', 'new');
   const calc = find(/^(calculate|update|recalculate)/i); if (calc) calc.setAttribute('data-chk', 'calc');
-  return { rows, removes: removes.length, hasDiscount: Boolean(discount), hasAdd: Boolean(add), hasNew: Boolean(fresh), descriptions: inputs.filter((e) => /desc|item|name/.test(hint(e)) && !/discount/.test(hint(e))).length, text: document.body.innerText };
+  // Amounts the map points at. An amount can be the text of an element or the value of a box.
+  const shown = {};
+  for (const key of ['subtotal', 'discountAmount', 'tax', 'total']) {
+    const e = pick(map && map[key]);
+    if (e) shown[key] = (e.value !== undefined && e.value !== '' ? e.value : e.innerText || '').trim();
+  }
+  return { rows, removes, descriptions, mapped, hasDiscount: Boolean(discount), hasAdd: Boolean(add), hasNew: Boolean(fresh), shown, text: document.body.innerText };
 }
 
-// The amount of money next to a word such as "Subtotal", read from the page's text.
+// An amount of money written out, such as "$12.50" or "-$3.00".
 const MONEY = /-?\(?-?\$\s?-?[\d,]+\.\d+\)?|-?[\d,]+\.\d{2}\b/;
+const money = (text) => { const m = MONEY.exec(text || ''); return m ? { shown: m[0], value: Math.abs(Number(m[0].replace(/[^\d.]/g, ''))) } : null; };
+// The amount next to a word such as "Subtotal", read from the page's text.
 function amount(text, word) {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   const is = {
@@ -55,28 +98,42 @@ function amount(text, word) {
   lines.forEach((line, i) => {
     if (!is(line)) return;
     const after = line.slice(line.search(/[a-z]/i));
-    let m = MONEY.exec(after.replace(/\(?\s*\d+(\.\d+)?\s*%\s*\)?/g, ' '));
+    let m = money(after.replace(/\(?\s*\d+(\.\d+)?\s*%\s*\)?/g, ' '));
     // The amount can be on the next line, when that line holds nothing else.
-    if (!m && lines[i + 1] && /^[-($\s]*[\d,]+\.\d+\)?$/.test(lines[i + 1])) m = MONEY.exec(lines[i + 1]);
-    if (m) found = { shown: m[0], value: Math.abs(Number(m[0].replace(/[^\d.]/g, ''))) };
+    if (!m && lines[i + 1] && /^[-($\s]*[\d,]+\.\d+\)?$/.test(lines[i + 1])) m = money(lines[i + 1]);
+    if (m) found = m;
   });
   return found;
 }
 const near = (a, b) => a !== null && Math.abs(a.value - b) < 0.0051;
 const show = (a) => (a ? a.shown : 'not found');
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ channel: 'chrome', headless: !showWindow, slowMo: showWindow ? 140 : 0 });
+const url = 'file://' + path.join(folder, pageFile);
 const results = [];
+let shared = null; // with --show: one window for every check
+
+async function openPage() {
+  if (!showWindow) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    return { context, page: await context.newPage(), dialogs: [] };
+  }
+  if (!shared) {
+    const context = await browser.newContext({ viewport: null });
+    shared = { context, page: await context.newPage(), dialogs: [] };
+    shared.page.on('dialog', async (d) => { shared.dialogs.push(d.message()); await d.accept().catch(() => {}); });
+  }
+  shared.dialogs.length = 0;
+  return shared;
+}
 
 async function check(id, kind, title, fn) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
+  const { context, page, dialogs } = await openPage();
   page.setDefaultTimeout(fast ? 4000 : 15000);
-  const dialogs = [];
-  page.on('dialog', async (d) => { dialogs.push(d.message()); await d.accept().catch(() => {}); });
+  if (!showWindow) page.on('dialog', async (d) => { dialogs.push(d.message()); await d.accept().catch(() => {}); });
   const t = {
     page,
-    scan: () => page.evaluate(scan),
+    scan: () => page.evaluate(scan, map),
     async type(tag, value) {
       await t.scan();
       const box = page.locator(`[data-chk="${tag}"]`);
@@ -89,17 +146,30 @@ async function check(id, kind, title, fn) {
     },
     async click(tag) { await t.scan(); await page.locator(`[data-chk="${tag}"]`).click(); await page.waitForTimeout(150); },
     async item(row, quantity, price) { await t.type(`q${row}`, quantity); await t.type(`p${row}`, price); },
-    async read() { const s = await t.scan(); return { ...s, subtotal: amount(s.text, 'subtotal'), discount: amount(s.text, 'discount'), tax: amount(s.text, 'tax'), total: amount(s.text, 'total') }; },
+    async read() {
+      const s = await t.scan();
+      const at = (key, word) => (s.shown[key] !== undefined && money(s.shown[key])) || amount(s.text, word);
+      return { ...s, subtotal: at('subtotal', 'subtotal'), discount: at('discountAmount', 'discount'), tax: at('tax', 'tax'), total: at('total', 'total') };
+    },
+    // A page can start with sample rows. Take them away, so every check starts from one row.
+    async oneRow() {
+      for (let i = 0; i < 12; i++) { const s = await t.scan(); if (s.rows <= 1 || s.removes < s.rows) break; await t.click(`r${s.rows - 1}`); }
+    },
   };
   let verdict, why;
   try {
-    await page.goto('file://' + path.join(folder, pageFile));
+    await page.goto(url);
+    // One window is used again and again with --show, so forget what the last check saved.
+    if (showWindow) { await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch { /* not allowed */ } }); await page.goto(url); }
     await page.waitForTimeout(400);
+    if (showWindow) await page.evaluate((text) => { const d = document.createElement('div'); d.textContent = text; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#0A0E1C;color:#FF8A3D;font:700 20px system-ui,sans-serif;padding:12px 18px;pointer-events:none'; document.body.appendChild(d); }, `CHECK ${id} · ${title}`);
     const first = await t.read();
-    if (first.rows < 1 && id !== 1 && id !== 9 && id !== 13) {
+    const looksOnly = id === 1 || id === 9 || id === 13;
+    if (first.rows < 1 && !looksOnly) {
       verdict = 'CHECK';
       why = 'Could not find an item row with a Quantity box and a Unit price box, so this check could not be performed.';
     } else {
+      if (!looksOnly) await t.oneRow();
       [verdict, why] = await fn(t, first);
     }
   } catch (e) {
@@ -107,11 +177,15 @@ async function check(id, kind, title, fn) {
     why = 'Could not perform the check: ' + String(e.message || e).split('\n')[0];
   }
   if (verdict === 'PASS' && dialogs.length) { verdict = 'CHECK'; why += ' But a pop-up appeared.'; }
-  results.push({ id, kind, title, verdict, why, dialogs });
-  await context.close();
+  const result = { id, kind, title, verdict, why, dialogs: [...dialogs] };
+  results.push(result);
+  console.log('@@' + JSON.stringify(result));
+  if (showWindow) await page.waitForTimeout(500); else await context.close();
 }
 const verdict = (ok, why) => [ok ? 'PASS' : 'FAIL', why];
 const newLines = (before, after) => { const old = new Set(before.split('\n').map((s) => s.trim())); return after.split('\n').map((s) => s.trim()).filter((s) => s && !old.has(s) && /[a-z]{3}/i.test(s) && !/\$\s?[\d,]+\.\d{2}$/.test(s)); };
+
+console.log('@@' + JSON.stringify({ plan: { prompt: 8, school: 6 }, mapped: Boolean(map) }));
 
 await check(1, 'prompt', 'Load the page', async (t, first) => {
   const miss = [];
@@ -211,11 +285,11 @@ await check(14, 'school', 'Type 1 item at 400.00, then change it to 600.00', asy
   const high = /manager approval needed/i.test((await t.read()).text);
   return verdict(!low && high, `"Manager approval needed" ${low ? 'shows' : 'does not show'} at $400.00 and ${high ? 'shows' : 'does not show'} at $600.00. It should show only when the total is over $500.00.`);
 });
+if (showWindow) await new Promise((r) => setTimeout(r, 900));
 await browser.close();
 
 results.sort((a, b) => a.id - b.id);
 const count = (kind) => results.filter((r) => r.kind === kind && r.verdict === 'PASS').length;
 const total = (kind) => results.filter((r) => r.kind === kind).length;
-fs.writeFileSync(path.join(folder, 'test-results.json'), JSON.stringify({ page: pageFile, prompt: [count('prompt'), total('prompt')], school: [count('school'), total('school')], results }, null, 2));
+fs.writeFileSync(path.join(folder, 'test-results.json'), JSON.stringify({ page: pageFile, mapped: Boolean(map), prompt: [count('prompt'), total('prompt')], school: [count('school'), total('school')], results }, null, 2));
 console.log(`${pageFile}: request ${count('prompt')}/${total('prompt')}, company rules ${count('school')}/${total('school')}`);
-for (const r of results) console.log(`${String(r.id).padStart(2)} ${r.verdict.padEnd(5)} ${r.title} | ${r.why}`);

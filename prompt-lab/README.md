@@ -31,6 +31,13 @@ The lab itself has no dependencies.
   requests can race.
 - **Show a version:** click its card. **Compare two:** Shift-click a second card.
 - **Go back:** `edit this request` on a card puts that request in the box again.
+- **Watch checks:** with this on, the checks run in a Chrome window you can see, slowed
+  down, with the name of each check at the bottom of the page. Only a task whose checks
+  support it does this; today that is the invoice task.
+- **Claude tests it:** a second Claude session opens the version on screen in its own
+  Chrome window, does the checks by clicking and typing, and says what it saw. Its verdicts
+  appear beside the script's, and a yellow one means the two disagree. See "Two ways to
+  check a page" below.
 - **Sizes:** `TEXT − +` at the top changes the size of everything in the lab. `PAGE − +`
   zooms the built page in or out. Both are remembered in the browser.
 
@@ -64,6 +71,24 @@ When a run ends, the lab runs `../_orchestrator/run_tests.mjs --fast` on the pag
 other kind of page they mean nothing.
 
 Every request, answer and page is kept in that folder until you delete it.
+
+## Two ways to check a page
+
+**The script.** Every run is checked by the task's own script. Its verdicts are exact: it
+types known numbers and compares what the page shows. Results appear one at a time.
+
+For a task with a map prompt, a second Claude session first reads the page's files and
+says where its rows, boxes, buttons and amounts are. The script uses that map, so a page
+that names things in its own way can still be tested. This session has no tools; it only
+answers with a list of CSS selectors. The map is saved beside the run as `vN.map.json`.
+
+**Claude tests it.** This starts Claude Code with one extra tool, Playwright's browser
+server (`@playwright/mcp`, version fixed in `server.mjs`), fetched with `npx` the first
+time. Claude opens the page at `http://127.0.0.1:<port>/runs/N/…`, works through the list in
+`checks.json`, and writes one `RESULT` line per check. It can use any page, however odd,
+and the class can watch it work. But its verdicts are an opinion: it can misread a number
+or call a near miss a pass. Treat a disagreement with the script as a question to look
+into, not as an answer. It has not been timed.
 
 ## Other tasks
 

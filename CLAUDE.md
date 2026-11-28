@@ -11,7 +11,6 @@ code to improve:
 
 - Everything inside an `attempt-N/` folder, in `run1-one-line-prompt/`, `run2-better-prompt/`,
   `run3-better-harness/`, `run2-haiku/`, `extra-small-model/` and `archive/`.
-- In `class-deck/`: everything under `ladder/` and `explain-small-model/`.
 - In `prod-feature-example/`: the three `runN-.../` folders, `seed/`, `rules/`, `skill/` and
   `task.md`. Its `README.md` explains that experiment.
 - `answer.md` and `fixed/index.html` in `mystery-button/`.
@@ -23,8 +22,8 @@ If one of these looks wrong, say so and leave it. Do not fix a bug in a run's pa
 ## What you may change
 
 `slides.html`, `demo.html`, `README.md`, `RESULTS.md`, `mystery-button/README.md`, this file,
-the scripts in `_orchestrator/`, in `prod-feature-example/` the `slides.html`, the
-`README.md` and the `scorer/`, and in `class-deck/` the `index.html` and the `README.md`.
+the scripts in `_orchestrator/`, and in `prod-feature-example/` the `slides.html`, the
+`README.md` and the `scorer/`.
 
 - Numbers in `slides.html`, `demo.html` and `README.md` come from `RESULTS.md`. Do not state
   a result that is not there.

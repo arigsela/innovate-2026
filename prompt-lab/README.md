@@ -23,7 +23,7 @@ The lab itself has no dependencies.
 | Part | What it shows |
 | --- | --- |
 | 1 · The request | The box you type in. Under it, what changed since the last version. `Start from…` puts a ready-made request in the box. `Rules file` puts the school's rules in the project folder as `CLAUDE.md` |
-| 2 · The AI, live | Each step as it happens, the code as it is written, then the agent's answer |
+| 2 · The AI, live | A diagram of the loop that lights up as it happens, the code as it is written, then the agent's answer |
 | 3 · The page it built | The real page. `Checks` lists the 14 checks for the version on screen |
 | The strip at the bottom | One card per run. Green squares: the 8 checks from the full request. Orange squares: the school's 6 rules |
 
@@ -31,6 +31,23 @@ The lab itself has no dependencies.
   requests can race.
 - **Show a version:** click its card. **Compare two:** Shift-click a second card.
 - **Go back:** `edit this request` on a card puts that request in the box again.
+
+## The diagram
+
+It shows who talks to whom during a run, and lights up the part that is busy:
+
+1. Your request goes to Claude Code, the program on this laptop. With the rules file on,
+   Claude Code reads that too.
+2. Claude Code sends everything to the model, which runs far away.
+3. The model replies with words, or asks to use a tool: write a file, read a file, run a
+   command.
+4. Claude Code runs the tool, or refuses if it is not allowed, and tells the model what
+   happened. Steps 2 to 4 repeat. Each time round is a turn.
+5. When the model is done, the page opens and the checks run.
+
+Under the diagram: lines of code written so far, and at the end the tokens the model wrote
+and what the run cost. Each step stays on screen for about half a second, so a fast run
+can look slightly behind.
 
 ## What a run is
 

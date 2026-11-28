@@ -31,7 +31,7 @@ header h1 { font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif;
 #clock small { font-size: .45em; color: var(--soft); font-weight: 600; margin-left: .3em; }
 
 /* === THREE PANELS === */
-main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 24fr) minmax(0, 46fr); gap: calc(var(--u) * 1.1); min-height: 0; }
+main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) minmax(0, 44fr); gap: calc(var(--u) * 1.1); min-height: 0; }
 .panel { background: var(--panel); border: 2px solid var(--line); border-radius: calc(var(--u) * 1.2); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .panel > .head { display: flex; align-items: center; gap: .8em; padding: .65em 1em; border-bottom: 2px solid var(--line); font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; letter-spacing: .12em; color: var(--accent); }
 .panel > .head .right { margin-left: auto; display: flex; gap: .5em; align-items: center; letter-spacing: 0; }
@@ -56,7 +56,28 @@ main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 24fr) min
 #message:empty { display: none; }
 
 /* === 2. THE AGENT, LIVE === */
-#steps { padding: .7em 1em; display: flex; flex-direction: column; gap: .25em; font: 500 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; max-height: 26%; overflow: auto; }
+/* The diagram: who talks to whom while a run is going. The server sends one "phase" per step. */
+#diagram { width: 100%; display: block; flex: none; padding: .4em .6em 0; }
+#diagram .node rect { fill: #1B2540; stroke: var(--line); stroke-width: 2; transition: fill 250ms, stroke 250ms; }
+#diagram .node .t { font: 700 15px 'Space Grotesk', Arial, sans-serif; fill: var(--text); letter-spacing: .06em; }
+#diagram .node .d { font: 500 12.5px 'Inter', Arial, sans-serif; fill: var(--soft); }
+#diagram .node.off { opacity: .32; }
+#diagram .node.on rect { fill: #3A2414; stroke: var(--accent); }
+#diagram .node.on .d { fill: #FFD9BD; }
+#diagram .node.done rect { stroke: var(--good); }
+#diagram .node.bad rect { stroke: var(--bad); fill: #3A1418; }
+#diagram #n-model rect { rx: 26; }
+#diagram .edge { fill: none; stroke: var(--line); stroke-width: 2.5; transition: stroke 250ms; }
+#diagram .edge.on { stroke: var(--accent); stroke-width: 3.5; stroke-dasharray: 9 7; animation: flow 600ms linear infinite; }
+#diagram .edge.off { opacity: .3; }
+#diagram .lab { font: 600 11px 'Space Grotesk', Arial, sans-serif; fill: var(--soft); letter-spacing: .05em; }
+#diagram .lab.on { fill: var(--accent); }
+@keyframes flow { to { stroke-dashoffset: -16; } }
+#now { padding: .1em 1em .6em; font: 600 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; display: flex; gap: .8em; align-items: baseline; }
+#now .what { color: var(--text); }
+#now .nums { margin-left: auto; color: var(--soft); font-size: .85em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #diagram .edge.on { animation: none; } }
+#steps { display: none !important; padding: .7em 1em; display: flex; flex-direction: column; gap: .25em; font: 500 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; max-height: 26%; overflow: auto; }
 #steps:empty::before { content: 'Press Run. What the agent does shows up here as it happens.'; color: #5B6686; font-family: 'Inter', Arial, sans-serif; font-weight: 400; }
 #steps .s { display: flex; gap: .6em; align-items: baseline; color: var(--soft); }
 #steps .s::before { content: '✓'; color: var(--good); }
@@ -128,6 +149,29 @@ footer:empty::before { content: 'Every run becomes a version here. Click one to 
     <section class="panel">
       <div class="head">2 · THE AI, LIVE <span class="right"><button class="btn" id="stop" hidden>Stop</button></span></div>
       <div class="body">
+        <svg id="diagram" viewBox="0 0 470 318" role="img" aria-label="What happens during a run">
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/></marker></defs>
+          <path class="edge" id="e-you" d="M75 56 L75 88 Q75 104 91 104 L128 104" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-rules" d="M235 56 L235 82" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-ask" d="M306 100 L346 100" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-reply" d="M346 126 L306 126" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-tool" d="M218 142 L218 168" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-back" d="M252 168 L252 142" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-save" d="M175 224 Q120 224 100 252" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-page" d="M146 284 L172 284" marker-end="url(#arrow)"/>
+          <path class="edge" id="e-check" d="M302 284 L328 284" marker-end="url(#arrow)"/>
+          <text class="lab" id="l-ask" x="326" y="92" text-anchor="middle">ASK</text>
+          <text class="lab" id="l-reply" x="326" y="144" text-anchor="middle">REPLY</text>
+          <g class="node" id="n-you"><rect x="10" y="8" width="130" height="48" rx="12"/><text class="t" x="75" y="29" text-anchor="middle">YOU</text><text class="d" x="75" y="46" text-anchor="middle">the request</text></g>
+          <g class="node" id="n-rules"><rect x="170" y="8" width="130" height="48" rx="12"/><text class="t" x="235" y="29" text-anchor="middle">RULES FILE</text><text class="d" id="d-rules" x="235" y="46" text-anchor="middle">not used</text></g>
+          <g class="node" id="n-agent"><rect x="130" y="84" width="176" height="58" rx="12"/><text class="t" x="218" y="109" text-anchor="middle">CLAUDE CODE</text><text class="d" id="d-agent" x="218" y="128" text-anchor="middle">on this laptop</text></g>
+          <g class="node" id="n-model"><rect x="348" y="78" width="114" height="70" rx="26"/><text class="t" x="405" y="106" text-anchor="middle">THE MODEL</text><text class="d" id="d-model" x="405" y="125" text-anchor="middle">far away</text></g>
+          <g class="node" id="n-tool"><rect x="130" y="170" width="176" height="54" rx="12"/><text class="t" x="218" y="193" text-anchor="middle">TOOLS</text><text class="d" id="d-tool" x="218" y="211" text-anchor="middle">write · read · run</text></g>
+          <g class="node" id="n-files"><rect x="10" y="256" width="136" height="54" rx="12"/><text class="t" x="78" y="279" text-anchor="middle">FILES</text><text class="d" id="d-files" x="78" y="297" text-anchor="middle">empty folder</text></g>
+          <g class="node" id="n-page"><rect x="174" y="256" width="128" height="54" rx="12"/><text class="t" x="238" y="279" text-anchor="middle">THE PAGE</text><text class="d" id="d-page" x="238" y="297" text-anchor="middle">in the browser</text></g>
+          <g class="node" id="n-check"><rect x="330" y="256" width="132" height="54" rx="12"/><text class="t" x="396" y="279" text-anchor="middle">CHECKS</text><text class="d" id="d-check" x="396" y="297" text-anchor="middle">14 tests</text></g>
+        </svg>
+        <div id="now"><span class="what" id="now-what">Press Run to start.</span><span class="nums" id="now-nums"></span></div>
         <div id="steps"></div>
         <div id="code"></div>
         <div id="say"></div>
@@ -196,9 +240,83 @@ function drawChanges() {
   box.innerHTML = `<div class="t">CHANGED SINCE v${last.n}</div>` + added.map((l) => `<div class="add">+ ${esc(l)}</div>`).join('') + removed.map((l) => `<div class="del">- ${esc(l)}</div>`).join('');
 }
 
+/* === THE DIAGRAM ===
+   Each phase lights up the boxes and arrows that are busy. Phases can arrive faster than
+   the eye can follow, so each one stays on screen for a moment before the next. */
+const PHASES = {
+  send:    { nodes: ['you', 'agent'], edges: ['you'], text: 'Your request goes to Claude Code' },
+  ask:     { nodes: ['agent', 'model'], edges: ['ask'], text: 'Claude Code sends everything to the model' },
+  think:   { nodes: ['model'], edges: [], text: 'The model is thinking' },
+  call:    { nodes: ['model', 'agent'], edges: ['reply'], text: 'The model asks to use a tool' },
+  tool:    { nodes: ['agent', 'tool', 'files'], edges: ['tool', 'save', 'back'], text: 'Claude Code runs the tool' },
+  answer:  { nodes: ['model', 'agent'], edges: ['reply'], text: 'The model writes its answer' },
+  page:    { nodes: ['files', 'page'], edges: ['page'], text: 'The page opens in the browser' },
+  check:   { nodes: ['page', 'check'], edges: ['check'], text: 'Checking the page' },
+  scored:  { nodes: [], edges: [], text: 'Done' },
+  stopped: { nodes: [], edges: [], text: 'The run ended without a page' },
+};
+const TOOL_WORDS = { Write: 'write a file', Edit: 'change a file', Read: 'read a file', Bash: 'run a command' };
+let queue = [], current = null, queueFor = 0, lastShift = 0;
+function resetDiagram(r) {
+  queue = r ? r.phases.slice(-1) : []; current = null; queueFor = r ? r.n : 0; lastShift = 0;
+  // A run that is over shows its last state at once. A live one plays from now.
+  drawDiagram();
+}
+function tickDiagram() {
+  if (!queue.length) return;
+  const wait = current && (current.name === 'tool' || current.name === 'send') ? 900 : 450;
+  if (current && Date.now() - lastShift < wait) return;
+  current = queue.shift(); lastShift = Date.now(); drawDiagram();
+}
+setInterval(tickDiagram, 120);
+function drawDiagram() {
+  const r = runs.get(watching), ph = current, spec = ph ? PHASES[ph.name] : null;
+  const node = (id) => $('n-' + id), edge = (id) => $('e-' + id);
+  const rulesOnRun = Boolean(r && r.rules);
+  for (const id of ['you', 'rules', 'agent', 'model', 'tool', 'files', 'page', 'check']) node(id).setAttribute('class', 'node' + (spec && spec.nodes.includes(id) ? ' on' : ''));
+  for (const id of ['you', 'rules', 'ask', 'reply', 'tool', 'back', 'save', 'page', 'check']) edge(id).setAttribute('class', 'edge' + (spec && spec.edges.includes(id) ? ' on' : ''));
+  if (!rulesOnRun) { node('rules').classList.add('off'); edge('rules').classList.add('off'); }
+  $('d-rules').textContent = rulesOnRun ? 'read every time' : 'not used';
+  if (ph && (ph.name === 'send' || ph.name === 'ask') && rulesOnRun) { node('rules').classList.add('on'); edge('rules').classList.add('on'); }
+  $('l-ask').setAttribute('class', 'lab' + (spec && spec.edges.includes('ask') ? ' on' : ''));
+  $('l-reply').setAttribute('class', 'lab' + (spec && spec.edges.includes('reply') ? ' on' : ''));
+  let text = spec ? spec.text : (r ? '' : 'Press Run to start.');
+  $('d-model').textContent = !ph ? 'far away' : ph.name === 'think' ? 'thinking…' : ph.name === 'call' ? 'writing…' : ph.name === 'answer' ? 'answering…' : 'far away';
+  $('d-agent').textContent = r && r.turn ? `turn ${ph ? ph.turn || r.turn : r.turn} with the model` : 'on this laptop';
+  $('d-tool').textContent = 'write · read · run';
+  if (ph && (ph.name === 'call' || ph.name === 'tool')) {
+    const words = TOOL_WORDS[ph.tool] || 'use a tool';
+    $('d-tool').textContent = words;
+    if (ph.name === 'call') text = `The model asks Claude Code to ${words}`;
+    if (ph.name === 'tool') {
+      text = ph.ok ? `Claude Code did it: ${words}` : `Claude Code said no: it may not ${words}`;
+      if (!ph.ok) { node('tool').classList.add('bad'); node('files').classList.remove('on'); edge('save').classList.remove('on'); }
+      if (ph.ok && ph.tool !== 'Write' && ph.tool !== 'Edit') { node('files').classList.remove('on'); edge('save').classList.remove('on'); }
+    }
+  }
+  const files = r ? r.written || [] : [];
+  $('d-files').textContent = files.length ? (files.length > 2 ? `${files.length} files` : files.join(', ')) : 'empty folder';
+  if (files.length) node('files').classList.add('done');
+  if (r && r.page && r.status !== 'running') node('page').classList.add('done');
+  $('d-page').textContent = r && r.page && r.status !== 'running' ? r.page : 'in the browser';
+  const sc = r && r.score && !r.score.failed ? r.score : null;
+  $('d-check').textContent = sc ? `${sc.prompt[0]} of ${sc.prompt[1]}` + (sc.school ? ` · ${sc.school[0]} of ${sc.school[1]}` : '') : (ph && ph.name === 'check' ? 'testing…' : '14 tests');
+  if (sc) node('check').classList.add('done');
+  if (ph && ph.name === 'scored' && r) text = r.error ? r.error : `Finished: ${r.seconds} seconds`;
+  if (r && r.status !== 'running' && r.error && (!ph || ph.name === 'stopped')) text = r.error;
+  $('now-what').textContent = text;
+  const lines = r ? r.lines || 0 : 0;
+  const bits = [];
+  if (lines) bits.push(`${lines.toLocaleString()} lines of code`);
+  if (r && r.tokens) bits.push(`${r.tokens.toLocaleString()} tokens`);
+  if (r && typeof r.cost === 'number') bits.push(r.cost < 0.01 ? `${(r.cost * 100).toFixed(1)}¢` : `$${r.cost.toFixed(2)}`);
+  $('now-nums').textContent = bits.join(' · ');
+}
+
 /* === THE LIVE PANEL === */
 function drawLive() {
   const r = runs.get(watching);
+  if (queueFor !== watching) resetDiagram(r); else drawDiagram();
   $('steps').innerHTML = r ? r.steps.map((s, i) => `<div class="s${r.status === 'running' && i === r.steps.length - 1 ? ' now' : ''}">${esc(s)}</div>`).join('') + (r.status !== 'running' ? `<div class="s">${r.error ? esc(r.error) : `Finished in ${r.seconds} seconds`}</div>` : '') : '';
   $('code').textContent = r ? tail(r.code) : '';
   $('say').innerHTML = r ? rich(r.say) : '';
@@ -274,8 +392,9 @@ events.onmessage = (m) => {
   if (e.type === 'start' || e.type === 'done') { runs.set(e.run.n, e.run); drawAll(); drawChanges(); return; }
   const r = runs.get(e.n); if (!r) return;
   if (e.type === 'step') { r.steps.push(e.text); if (e.n === watching) drawLive(); }
+  if (e.type === 'phase') { r.phases.push(e.phase); r.turn = e.phase.turn || r.turn; if (e.phase.name === 'tool' && e.phase.ok && e.phase.file && !r.written.includes(e.phase.file) && (e.phase.tool === 'Write' || e.phase.tool === 'Edit')) r.written.push(e.phase.file); if (e.n === watching) { if (queueFor !== watching) resetDiagram(r); queue.push(e.phase); } }
   if (e.type === 'codefile') { r.code = ''; r.codeFile = e.file; }
-  if (e.type === 'code') { r.code += e.text; if (e.n === watching) $('code').textContent = tail(r.code); }
+  if (e.type === 'code') { r.code += e.text; r.lines = (r.lines || 0) + e.text.split('\n').length - 1; if (e.n === watching) { $('code').textContent = tail(r.code); drawDiagram(); } }
   if (e.type === 'say') { r.say += e.text; if (e.n === watching) { $('say').innerHTML = rich(r.say); $('say').scrollTop = $('say').scrollHeight; } }
   if (e.type === 'scoring') drawVersions();
   if (e.type === 'score') { r.score = e.score; drawVersions(); drawChecks(); }

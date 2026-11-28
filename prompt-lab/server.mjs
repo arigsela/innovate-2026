@@ -38,7 +38,7 @@ function send(event) {
   const line = `data: ${JSON.stringify(event)}\n\n`;
   for (const res of clients) res.write(line);
 }
-const publicRun = (r) => ({ n: r.n, prompt: r.prompt, rules: r.rules, status: r.status, seconds: r.seconds, startedAt: r.startedAt, page: r.page, files: r.files, score: r.score, say: r.say, code: r.code, codeFile: r.codeFile, steps: r.steps, error: r.error });
+const publicRun = (r) => ({ n: r.n, prompt: r.prompt, rules: r.rules, status: r.status, seconds: r.seconds, startedAt: r.startedAt, page: r.page, files: r.files, score: r.score, say: r.say, code: r.code, codeFile: r.codeFile, steps: r.steps, error: r.error, phases: r.phases, turn: r.turn, tokens: r.tokens, cost: r.cost, written: r.written, lines: r.lines });
 
 // Reads the text of one string field out of JSON that is still being written.
 function partialField(buf, key) {
@@ -70,7 +70,7 @@ function startRun(prompt, rules) {
   fs.mkdirSync(dir);
   if (rules) fs.copyFileSync(RULES_FILE, path.join(dir, 'CLAUDE.md'));
   fs.writeFileSync(path.join(WORK, `v${n}.prompt.md`), prompt + '\n');
-  const run = { n, dir, prompt, rules, status: 'running', startedAt: Date.now(), seconds: 0, page: null, files: [], score: null, say: '', code: '', codeFile: '', steps: [], error: '' };
+  const run = { n, dir, prompt, rules, status: 'running', startedAt: Date.now(), seconds: 0, page: null, files: [], score: null, say: '', code: '', codeFile: '', steps: [], error: '', phases: [], turn: 0, tokens: 0, cost: null, written: [], lines: 0 };
   runs.push(run);
 
   const args = ['--setting-sources', 'project', '--strict-mcp-config', '--settings', SETTINGS, '--model', MODEL, '--effort', EFFORT,
@@ -81,6 +81,14 @@ function startRun(prompt, rules) {
   const child = spawn('claude', args, { cwd: dir, env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   run.child = child;
   send({ type: 'start', run: publicRun(run) });
+
+  // A phase is one step of the loop the diagram draws: the request goes to Claude Code,
+  // Claude Code asks the model, the model answers with words or with a tool call, Claude
+  // Code runs the tool and tells the model what happened, and so on until the model is done.
+  const phase = (name, detail = {}) => { const ph = { name, turn: run.turn, ...detail }; run.phases.push(ph); send({ type: 'phase', n, phase: ph }); };
+  run.phase = phase;
+  phase('send');
+  const calls = new Map(); // tool call id -> which tool, and which file
 
   // Steps go on a projector, so folder names are shortened.
   const step = (raw) => { const text = raw.split(dir).join('.').split(home).join('~'); run.steps.push(text); send({ type: 'step', n, text }); };
@@ -97,16 +105,31 @@ function startRun(prompt, rules) {
       let e;
       try { e = JSON.parse(line); } catch { continue; }
       if (e.type === 'stream_event') handleStream(e.event);
+      else if (e.type === 'user') {
+        // Claude Code ran the tool the model asked for and is sending the result back.
+        const results = (e.message && Array.isArray(e.message.content) ? e.message.content : []).filter((c) => c.type === 'tool_result');
+        for (const r of results) {
+          const ok = !r.is_error;
+          const call = calls.get(r.tool_use_id) || { name: '', file: '' };
+          if (ok && (call.name === 'Write' || call.name === 'Edit') && call.file && !run.written.includes(call.file)) run.written.push(call.file);
+          phase('tool', { tool: call.name, ok, file: call.file });
+        }
+      } else if (e.type === 'result') {
+        if (typeof e.total_cost_usd === 'number') run.cost = e.total_cost_usd;
+        if (e.usage && typeof e.usage.output_tokens === 'number') run.tokens = e.usage.output_tokens;
+      }
       else if (e.type === 'result' && e.is_error) run.error = String(e.result || 'The session ended with an error.').slice(0, 400);
     }
   });
 
   function handleStream(ev) {
-    if (ev.type === 'message_start') blocks.clear();
+    if (ev.type === 'message_start') { blocks.clear(); run.turn++; phase('ask'); }
     if (ev.type === 'content_block_start') {
       const b = ev.content_block;
-      blocks.set(ev.index, { type: b.type, name: b.name, json: '', sent: 0, announced: false });
-      if (b.type === 'thinking') step('Thinking');
+      blocks.set(ev.index, { type: b.type, name: b.name, id: b.id, json: '', sent: 0, announced: false });
+      if (b.type === 'thinking') { step('Thinking'); phase('think'); }
+      if (b.type === 'tool_use') { calls.set(b.id, { name: b.name, file: '' }); phase('call', { tool: b.name }); }
+      if (b.type === 'text') phase('answer');
       if (b.type === 'text' && run.say) { run.say += '\n\n'; send({ type: 'say', n, text: '\n\n' }); }
     }
     if (ev.type === 'content_block_delta') {
@@ -124,6 +147,7 @@ function startRun(prompt, rules) {
           };
           const file = whole('file_path');
           const command = whole('command');
+          if (file && calls.has(b.id)) calls.get(b.id).file = path.basename(file);
           if (b.name === 'Write' && file) { b.announced = true; run.codeFile = path.basename(file); run.code = ''; step(`Writing ${run.codeFile}`); send({ type: 'codefile', n, file: run.codeFile }); }
           else if (b.name === 'Edit' && file) { b.announced = true; step(`Editing ${path.basename(file)}`); }
           else if (b.name === 'Read' && file) { b.announced = true; step(`Reading ${path.basename(file)}`); }
@@ -135,6 +159,7 @@ function startRun(prompt, rules) {
             const text = content.slice(b.sent);
             b.sent = content.length;
             run.code += text;
+            run.lines += text.split('\n').length - 1;
             send({ type: 'code', n, text });
           }
         }
@@ -155,6 +180,7 @@ function startRun(prompt, rules) {
     if (run.status !== 'stopped') run.status = run.page ? 'done' : 'failed';
     if (!run.page && !run.error) run.error = 'The agent did not write a web page.';
     fs.writeFileSync(path.join(WORK, `v${n}.answer.md`), run.say + '\n');
+    phase(run.page ? 'page' : 'stopped');
     send({ type: 'done', run: publicRun(run) });
     if (run.page) score(run);
   });
@@ -163,6 +189,7 @@ function startRun(prompt, rules) {
 
 // Runs the same checks as the recorded runs: 8 from the request, 6 from the school's rules.
 function score(run) {
+  run.phase('check');
   send({ type: 'scoring', n: run.n });
   const child = spawn('node', [TESTS, run.dir, run.page, '--fast'], { stdio: 'ignore' });
   child.on('close', () => {
@@ -172,6 +199,7 @@ function score(run) {
     } catch {
       run.score = { failed: true };
     }
+    run.phase('scored');
     send({ type: 'score', n: run.n, score: run.score });
   });
   child.on('error', () => { run.score = { failed: true }; send({ type: 'score', n: run.n, score: run.score }); });

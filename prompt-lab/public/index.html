@@ -88,9 +88,9 @@ main { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 28fr) min
 #steps .s.now { color: var(--text); }
 #steps .s.now::before { content: '●'; color: var(--accent); animation: pulse 900ms infinite alternate; }
 @keyframes pulse { to { opacity: .25; } }
-#code { flex: 1 1 30%; min-height: 5em; overflow: hidden; margin: 0 1em; padding: .7em .9em; background: #070A14; border: 2px solid var(--line); border-radius: calc(var(--u) * .8); font: 400 calc(var(--u) * .95) / 1.45 'JetBrains Mono', 'Courier New', monospace; color: #B9C6E6; white-space: pre-wrap; word-break: break-all; display: flex; flex-direction: column; justify-content: flex-end; }
+#code { display: none !important; flex: 1 1 30%; min-height: 5em; overflow: hidden; margin: 0 1em; padding: .7em .9em; background: #070A14; border: 2px solid var(--line); border-radius: calc(var(--u) * .8); font: 400 calc(var(--u) * .95) / 1.45 'JetBrains Mono', 'Courier New', monospace; color: #B9C6E6; white-space: pre-wrap; word-break: break-all; display: flex; flex-direction: column; justify-content: flex-end; }
 #code:empty { display: none; }
-#say { flex: 0 1 auto; max-height: 30%; overflow: auto; padding: .8em 1em; font-size: calc(var(--u) * 1.2); line-height: 1.45; white-space: pre-wrap; color: #DCE3F3; }
+#say { flex: 1 1 auto; min-height: 0; overflow: auto; padding: .8em 1em; font-size: calc(var(--u) * 1.2); line-height: 1.45; white-space: pre-wrap; color: #DCE3F3; }
 #say:empty { display: none; }
 #say b { color: #fff; }
 #say code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: .9em; color: var(--accent); }

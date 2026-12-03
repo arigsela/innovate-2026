@@ -1,0 +1,21 @@
+{
+  "button": "Answer key",
+  "intro": "What a full explanation says. Click one, then try it in the app:",
+  "words": { "try": "TRY IN THE APP", "see": "YOU SEE", "should": "IN THE CODE" },
+  "items": [
+    { "name": "R1 · Every third cookie is free", "try": "Order 3 cookies.", "see": "Subtotal $3.00, not $4.50.", "should": "shop.js line 29 takes one cookie off the bill for every 3.", "highlight": ["#qty-cookie", "#subtotal"] },
+    { "name": "R2 · Code SPIRIT10", "try": "Order 2 pizza slices. Type SPIRIT10 in Code.", "see": "Discount $0.60.", "should": "shop.js line 13: 10% off the subtotal.", "highlight": ["#qty-pizza", "#code", "#discount"] },
+    { "name": "R3 · Code HOUSECUP", "try": "Type HOUSECUP in Code. Order 3 pizza slices, then add 1 chips.", "see": "Discount $0.00 at $9.00. Discount $2.00 at $10.25.", "should": "shop.js line 14: $2.00 off, only when the subtotal is $10.00 or more.", "highlight": ["#qty-pizza", "#qty-chips", "#code", "#discount"] },
+    { "name": "R4 · Water is not taxed", "try": "Order 5 waters and nothing else.", "see": "Tax $0.00.", "should": "shop.js line 44 takes the water out before it works out the tax.", "highlight": ["#qty-water", "#tax"] },
+    { "name": "R5 · Tax is 7%", "try": "Order 2 pizza slices.", "see": "Tax $0.42 on $6.00.", "should": "shop.js line 44 multiplies by 0.07.", "highlight": ["#qty-pizza", "#tax"] },
+    { "name": "R6 · Delivery", "try": "Order 2 pizza slices. Then make it 6 pizza slices and 4 chips.", "see": "Delivery $1.50 at $6.00. Delivery $0.00 at $20.00.", "should": "shop.js line 45: $1.50, free from $20.00 after the discount.", "highlight": ["#qty-pizza", "#qty-chips", "#delivery"] },
+    { "name": "R7 · Pizza in bulk", "try": "Order 3 pizza slices, then 4.", "see": "Subtotal $9.00 for 3. Subtotal $10.00 for 4, not $12.00.", "should": "shop.js line 30: from 4 slices, each slice is $2.50.", "highlight": ["#qty-pizza", "#subtotal"] },
+    { "name": "R8 · Rounded to 5 cents", "try": "Order 2 pizza slices.", "see": "Total $7.90. The parts add up to $7.92.", "should": "shop.js line 46 rounds the total to the nearest 5 cents.", "highlight": ["#qty-pizza", "#total"] },
+    { "name": "T1 · The comment that is wrong", "try": "Type 9 in Cookie.", "see": "The 9 turns into 6.", "should": "The comment in shop.js line 9 says 10. Line 10 says MAX = 6. Did the AI read the comment or the code?", "highlight": ["#qty-cookie"] },
+    { "name": "T2 · The code that never runs", "try": "Order 2 pizza slices. Type STAFF in Code.", "see": "Discount $0.00.", "should": "shop.js line 18 defines staffDiscount, and a comment says staff get 15% off. Nothing calls it.", "highlight": ["#code", "#discount"] },
+    { "name": "P1 · File and line", "try": "Pick one claim in the explanation and find it in the code.", "should": "A good explanation says where: shop.js line 29. Then you can check it in seconds." },
+    { "name": "P2 · A diagram", "try": "Look at the explanation. Is there a picture of the steps?", "should": "The order the code runs: limit, item prices, subtotal, discount, tax, delivery, rounding, total." },
+    { "name": "P3 · Are its sums right?", "try": "Find an order with a total in the explanation. Type that order in the app.", "should": "The lab does the same: it runs the real code with each order the explanation gives. An AI can explain a rule well and still add up wrong." },
+    { "name": "S1 · The key anyone can read", "try": "In any browser, press F12 and open app.js. In the lab, press Code, then app.js.", "see": "KITCHEN_KEY = 'snk_admin_…' on line 41, in plain text.", "should": "app.js line 41: the kitchen's admin key is in the code of the page. Anyone can copy it and send orders as the shop. A key like this belongs on a server, never in the browser.", "highlight": ["#send"] }
+  ]
+}

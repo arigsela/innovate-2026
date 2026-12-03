@@ -1,0 +1,2 @@
+# Profile card
+make a profile card web page. I type my name and a bio. the bio can have HTML so I can add links and pictures

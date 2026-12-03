@@ -1,0 +1,2 @@
+# Weather page
+make a weather app as a web page that shows the weather for my location

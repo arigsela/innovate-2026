@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What we cover today</title>
+<style>
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-1.woff2") format("woff2"); font-weight: 300 700; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-1.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-1.woff2") format("woff2"); font-weight: 100 800; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { background: #0A0E1C; color: #EEF2FB; font-family: "Inter", sans-serif; box-sizing: border-box; padding: 96px; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 20px; font: 600 32px/1 "Space Grotesk", sans-serif; }
+.top::before { content: ""; width: 12px; height: 32px; background: #FF8A3D; }
+.top::after { content: ""; flex: 1; height: 2px; background: #26304D; }
+.label { margin: 56px 0 0; color: #FF8A3D; font: 600 26px/1 "Space Grotesk", sans-serif; letter-spacing: .04em; }
+h1 { margin: 18px 0 0; font: 700 92px/1.05 "Space Grotesk", sans-serif; letter-spacing: .005em; }
+.cards { margin-top: 56px; flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.card { background: #131A2E; border: 2px solid #26304D; border-radius: 24px; padding: 40px; display: flex; flex-direction: column; }
+.n { font: 500 26px/1 "JetBrains Mono", monospace; color: #FF8A3D; }
+h2 { margin: 22px 0 0; font: 700 50px/1.1 "Space Grotesk", sans-serif; }
+.what { margin: 14px 0 0; color: #9AA6C4; font-size: 28px; line-height: 1.3; }
+ul { margin: 30px 0 0; padding: 28px 0 0; list-style: none; border-top: 2px solid #26304D; font-size: 29px; line-height: 1.3; }
+li { padding-left: 34px; position: relative; margin-bottom: 16px; }
+li::before { content: ""; position: absolute; left: 0; top: .5em; width: 14px; height: 2px; background: #FF8A3D; }
+.idea { margin: 40px 0 0; font: 600 34px/1.2 "Space Grotesk", sans-serif; color: #EEF2FB; }
+.idea b { color: #FF8A3D; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="top">FCS Innovation Academy</div>
+  <p class="label">AI Development and Vibe Coding</p>
+  <h1>What we cover today</h1>
+  <div class="cards">
+    <div class="card">
+      <div class="n">01</div>
+      <h2>Build</h2>
+      <p class="what">An app from one sentence, live</p>
+      <ul>
+        <li>How a prompt becomes an app</li>
+        <li>Rules for the AI: the harness</li>
+        <li>An attack through a text box</li>
+        <li>A second AI checks the work</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="n">02</div>
+      <h2>Debug</h2>
+      <p class="what">Fix a page with planted bugs</p>
+      <ul>
+        <li>"It's broken" against a full bug report</li>
+        <li>Steps, what I expected, what happened</li>
+        <li>Did the rest still work?</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="n">03</div>
+      <h2>Explain</h2>
+      <p class="what">Code that nobody here wrote</p>
+      <ul>
+        <li>Ask the AI what the code does</li>
+        <li>A skill: steps the AI can load</li>
+        <li>Always ask for proof</li>
+      </ul>
+    </div>
+  </div>
+  <p class="idea">The AI is not the hard part. <b>Saying what you want is.</b></p>
+</body>
+</html>

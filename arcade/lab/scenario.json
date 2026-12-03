@@ -1,0 +1,43 @@
+{
+  "id": "arcade",
+  "title": "AI Development · Tap Rush",
+  "appName": "Live app",
+  "seed": "../seed",
+  "appUrl": "http://127.0.0.1:4184",
+  "harness": "harness.md",
+  "commands": [
+    "node --test"
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "name": "Meet the app",
+      "about": "Play a round. Then read the board. Is the best score on top?",
+      "part": "NO AI YET"
+    },
+    {
+      "n": 2,
+      "name": "Understand",
+      "about": "Nobody here wrote this code. Ask the AI to explain it before we touch it.",
+      "part": "GUIDE · HOW TO EXPLAIN"
+    },
+    {
+      "n": 3,
+      "name": "Find the cause",
+      "about": "Describe the bug. Ask for the root cause, not for a fix.",
+      "part": "GUIDE · A REAL BUG REPORT"
+    },
+    {
+      "n": 4,
+      "name": "Fix and prove",
+      "about": "Fix it, add a test, check for secrets. The Changes tab is the pull request.",
+      "part": "SENSORS · TESTS AND CHECKS"
+    },
+    {
+      "n": 5,
+      "name": "Deploy and watch",
+      "about": "The fix is live only after the deploy. A smoke test asks the running app.",
+      "part": "SENSOR · A TEST ON THE LIVE APP"
+    }
+  ]
+}

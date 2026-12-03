@@ -1,0 +1,8 @@
+{
+  "name": "prompt-lab-troubleshoot",
+  "private": true,
+  "description": "Prompt Lab with a troubleshooting task: a report that will not build, and the code is not the problem.",
+  "scripts": {
+    "start": "LAB_SCENARIO=. node ../prompt-lab/server.mjs"
+  }
+}

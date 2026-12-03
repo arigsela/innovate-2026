@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
-_orchestrator/isolation-check/clean-config/
+legacy/_orchestrator/isolation-check/clean-config/
+.gstack/
+.env

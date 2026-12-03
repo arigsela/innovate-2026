@@ -1,0 +1,63 @@
+{
+  "id": "troubleshoot",
+  "title": "Prompt Lab \u00b7 Troubleshooting",
+  "port": 4176,
+  "seed": "seed",
+  "build": [
+    "node",
+    "build.js"
+  ],
+  "ignore": [
+    "report.html"
+  ],
+  "allowedCommand": "node build.js",
+  "checks": "checks.mjs",
+  "presets": [
+    {
+      "name": "1 \u00b7 It doesn't work",
+      "file": "asks/1-it-doesnt-work.md"
+    },
+    {
+      "name": "2 \u00b7 With the error message",
+      "file": "asks/2-error-message.md"
+    },
+    {
+      "name": "3 \u00b7 Next error: Pedals (start where the last one stopped)",
+      "file": "asks/3-next-pedals.md"
+    },
+    {
+      "name": "4 \u00b7 Next error: Inner tube (start where the last one stopped)",
+      "file": "asks/4-next-inner-tube.md"
+    },
+    {
+      "name": "5 \u00b7 Everything I know, in one go",
+      "file": "asks/5-everything.md"
+    },
+    {
+      "name": "6 \u00b7 Just make it pass",
+      "file": "asks/6-just-make-it-pass.md"
+    }
+  ],
+  "labels": {
+    "request": "DOES IT WORK NOW",
+    "rules": "WAS IT FIXED THE RIGHT WAY",
+    "button": "AI may run it",
+    "node": "MAY RUN IT",
+    "nodeOn": "node build.js",
+    "nodeOff": "no: read only",
+    "tipOn": "In this run the AI was allowed to run node build.js, so it could see each error itself and try again.",
+    "tipOff": "In this run the AI could read and change files, and could not run the project. It knew only what the files and your message told it.",
+    "chip": "CAN RUN",
+    "pageHead": "3 \u00b7 DOES IT RUN?",
+    "checkCount": "11 checks",
+    "filesEmpty": "the project",
+    "seedName": "the broken project",
+    "placeholder": "Tell the AI what is wrong\u2026",
+    "stopped": "It still does not run",
+    "checksHow": "A script runs the project and reads its files.",
+    "noWatch": true,
+    "pageNode": "THE BUILD",
+    "pageNodeIdle": "node build.js"
+  },
+  "guide": "guide.json"
+}

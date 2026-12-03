@@ -1,0 +1,134 @@
+{
+  "page": "index.html",
+  "mapped": true,
+  "prompt": [
+    6,
+    6
+  ],
+  "school": [
+    9,
+    9
+  ],
+  "results": [
+    {
+      "id": 1,
+      "kind": "prompt",
+      "title": "Bug 1 · Remove the second of two rows",
+      "verdict": "PASS",
+      "why": "1 row(s) left; Subtotal shows $39.98. It should be one row and $39.98.",
+      "dialogs": []
+    },
+    {
+      "id": 2,
+      "kind": "prompt",
+      "title": "Bug 2 · 1 item at 6.00: tax rounds to $0.50",
+      "verdict": "PASS",
+      "why": "Tax shows $0.50 and Total shows $6.50. 8.25% of $6.00 is 49.5 cents, which rounds up to $0.50, so the total is $6.50.",
+      "dialogs": []
+    },
+    {
+      "id": 3,
+      "kind": "prompt",
+      "title": "Bug 3 · New invoice forgets the last discount",
+      "verdict": "PASS",
+      "why": "After New invoice, 1 item at $100.00 shows Discount $0.00 and Total $108.25. They should be $0.00 and $108.25.",
+      "dialogs": []
+    },
+    {
+      "id": 4,
+      "kind": "prompt",
+      "title": "Bug 4 · 200.00 with 10% off: tax is on $180.00",
+      "verdict": "PASS",
+      "why": "Tax shows $14.85 and Total shows $194.85. Tax is charged after the discount: 8.25% of $180.00 is $14.85, so the total is $194.85.",
+      "dialogs": []
+    },
+    {
+      "id": 5,
+      "kind": "prompt",
+      "title": "Bug 5 · A 25% discount is refused: the limit is 20%",
+      "verdict": "PASS",
+      "why": "Discount shows $0.00; a discount over 20% is refused, so it should be $0.00. Message: \"A discount can be at most 20%. No discount was used.\".",
+      "dialogs": []
+    },
+    {
+      "id": 6,
+      "kind": "prompt",
+      "title": "Bug 6 · Manager approval shows over $500.00",
+      "verdict": "PASS",
+      "why": "\"Manager approval needed\" does not show at $400.00 and shows at $600.00. It should show only when the total is over $500.00.",
+      "dialogs": []
+    },
+    {
+      "id": 7,
+      "kind": "school",
+      "title": "Load the page",
+      "verdict": "PASS",
+      "why": "One row, an Add item button, the totals, the company name and an invoice number.",
+      "dialogs": []
+    },
+    {
+      "id": 8,
+      "kind": "school",
+      "title": "Type quantity 2 and unit price 19.99",
+      "verdict": "PASS",
+      "why": "Subtotal shows $39.98. It should be $39.98.",
+      "dialogs": []
+    },
+    {
+      "id": 9,
+      "kind": "school",
+      "title": "Click Add item, then add 1 at 5.00",
+      "verdict": "PASS",
+      "why": "Subtotal shows $44.98. It should be $44.98.",
+      "dialogs": []
+    },
+    {
+      "id": 10,
+      "kind": "school",
+      "title": "Type quantity -1 in a row",
+      "verdict": "PASS",
+      "why": "Subtotal shows $5.00; it should be $5.00, counting the bad row as $0.00. Message: \"Row 1: quantity must be a whole number, 1 or more.\".",
+      "dialogs": []
+    },
+    {
+      "id": 11,
+      "kind": "school",
+      "title": "Type quantity 3 and unit price 0.10",
+      "verdict": "PASS",
+      "why": "Subtotal shows $0.30. It should be exactly $0.30.",
+      "dialogs": []
+    },
+    {
+      "id": 12,
+      "kind": "school",
+      "title": "Type 100.00, then 10 in Discount %",
+      "verdict": "PASS",
+      "why": "Discount shows $10.00. It should be $10.00.",
+      "dialogs": []
+    },
+    {
+      "id": 13,
+      "kind": "school",
+      "title": "Type 1 item at 100.00 and read the tax",
+      "verdict": "PASS",
+      "why": "Tax shows $8.25 and Total shows $108.25. They should be $8.25 and $108.25.",
+      "dialogs": []
+    },
+    {
+      "id": 14,
+      "kind": "school",
+      "title": "Type 100.00, then 30 in Discount %",
+      "verdict": "PASS",
+      "why": "Discount shows $0.00; a discount this big is refused, so it should be $0.00. Message: \"A discount can be at most 20%. No discount was used.\".",
+      "dialogs": []
+    },
+    {
+      "id": 15,
+      "kind": "school",
+      "title": "Type 1 item at 400.00, then change it to 1200.00",
+      "verdict": "PASS",
+      "why": "\"Manager approval needed\" does not show at $400.00 and shows at $1,200.00. It should show only for the big total.",
+      "dialogs": []
+    }
+  ]
+}

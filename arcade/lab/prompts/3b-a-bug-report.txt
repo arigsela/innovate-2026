@@ -1,0 +1,9 @@
+# 3b · A real bug report
+Bug report for the leaderboard.
+
+What I did: I opened the app and read the TOP 10 board.
+What I saw: Leo with 97 is first. Max with 9 is second. Sam with 112 is near the bottom.
+What I expected: the best score first, so Sam with 112 on top and Max with 9 last.
+When it started: I do not know. The board looked right last month, when no score was over 99.
+
+Find the root cause. Do not change any file yet. Tell me the file and the line, why it happens, and why it only started now.

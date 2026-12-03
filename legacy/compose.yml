@@ -1,0 +1,45 @@
+# The earlier labs and the SQL injection demo app. From the top of the repo:
+#
+#   docker compose -f legacy/compose.yml up -d --build
+#
+#   Explaining lab   http://127.0.0.1:4181
+#   Debugging lab    http://127.0.0.1:4182
+#   Vulnerable app   http://127.0.0.1:4183   (the SQL injection demo target)
+#
+# It has the same project name as ../compose.yml, so these containers are on the same network
+# as the canvas: a program run with Run ▶ on the canvas reaches http://vuln-app:8080.
+# The servers have no password. Keep "127.0.0.1:" in front of every port.
+name: innovate
+
+services:
+  explain:
+    container_name: prompt-lab-explain
+    image: prompt-lab
+    build: { context: .., dockerfile: legacy/prompt-lab/Dockerfile }
+    environment: { LAB_SCENARIO: /app/prompt-lab-explain }
+    ports: ["127.0.0.1:4181:4173"]
+    volumes: ["home:/home/node"]
+    restart: unless-stopped
+
+  debug:
+    container_name: prompt-lab-debug
+    image: prompt-lab
+    build: { context: .., dockerfile: legacy/prompt-lab/Dockerfile }
+    environment: { LAB_SCENARIO: /app/prompt-lab-debug }
+    ports: ["127.0.0.1:4182:4173"]
+    volumes: ["home:/home/node"]
+    restart: unless-stopped
+
+  # A web app with a SQL injection hole, on purpose. It is intentionally insecure: it stays
+  # on 127.0.0.1 and holds only made-up data.
+  vuln-app:
+    container_name: vuln-app
+    image: vuln-app
+    build: { context: .., dockerfile: legacy/vuln-app/Dockerfile }
+    ports: ["127.0.0.1:4183:8080"]
+    restart: unless-stopped
+
+volumes:
+  home:
+    name: prompt-canvas-home
+    external: true

@@ -1,0 +1,11 @@
+*
+!assets/fonts
+!legacy/_orchestrator/package.json
+!legacy/_orchestrator/package-lock.json
+!legacy/prompt-lab/package.json
+!legacy/prompt-lab/server.mjs
+!legacy/prompt-lab/tester-prompt.md
+!legacy/prompt-lab/compare-prompt.md
+!legacy/prompt-lab/public
+!legacy/prompt-lab-explain
+!legacy/prompt-lab-debug

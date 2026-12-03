@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Canvas</title>
+<!--
+  Prompt Canvas. Start it with `npm start` in this folder and open the address it prints.
+  Type a prompt and press Enter. The page builds on the right while the model writes it.
+  Type another prompt and the same page changes.
+  Keys: Enter = send. Shift+Enter = new line.
+-->
+<style>
+/* === FONTS (served from ../assets/fonts, so nothing is downloaded) === */
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(/fonts/Inter-1.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url(/fonts/JetBrainsMono-1.woff2) format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url(/fonts/SpaceGrotesk-1.woff2) format('woff2'); }
+
+/* === PAGE: one screen, no scrolling. Sizes follow the window so it fills a projector. === */
+:root { --ink: #0A0E1C; --panel: #131A2E; --line: #2B3757; --text: #F6F3EC; --soft: #9BA6C2; --accent: #FF8A3D; --good: #5BE08A; --bad: #FF6B6B; --zoom: .9; --u: calc(clamp(9px, 0.8vw, 18px) * var(--zoom)); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font: 400 calc(var(--u) * 1.45) / 1.4 'Inter', Arial, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+#app { height: 100%; display: grid; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 1.1); padding: calc(var(--u) * 1.4); }
+
+/* === TOP BAR === */
+header { display: flex; align-items: center; gap: calc(var(--u) * 1.6); }
+header h1 { font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; background: linear-gradient(92deg, #fff 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chip { font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; letter-spacing: .08em; padding: .45em 1em; border-radius: 999px; border: 2px solid var(--line); color: var(--soft); white-space: nowrap; }
+.chip.live { border-color: var(--accent); color: var(--accent); }
+.sizer { display: flex; align-items: center; gap: .35em; font: 600 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; color: var(--soft); }
+.sizer button { width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--line); background: #1B2540; font-weight: 700; }
+.sizer button:hover { border-color: var(--soft); }
+#clock { margin-left: 1em; font: 700 calc(var(--u) * 3) / 1 'Space Grotesk', Arial, sans-serif; font-variant-numeric: tabular-nums; min-width: 3.6em; text-align: right; }
+#clock small { font-size: .45em; color: var(--soft); font-weight: 600; margin-left: .3em; }
+
+/* === THE STEPS OF A SCENARIO: one app, walked through in order === */
+#steps { display: flex; align-items: center; gap: .5em; min-width: 0; }
+#steps[hidden] { display: none; }
+#steps button { flex: none; padding: .4em 1em; border-radius: .7em; border: 2px solid var(--line); background: #1B2540; color: var(--soft); font: 600 calc(var(--u) * 1.25) 'Space Grotesk', Arial, sans-serif; white-space: nowrap; }
+#steps button b { color: var(--text); margin-right: .45em; }
+#steps button.on { border-color: var(--accent); background: var(--accent); color: var(--ink); }
+#steps button.on b { color: var(--ink); }
+#steps button.past { border-color: #2E7F52; }
+#stepabout { margin-left: .6em; min-width: 0; color: var(--text); font-size: calc(var(--u) * 1.3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#steppart { flex: none; margin-left: auto; }
+#steppart:empty { display: none; }
+
+/* === TWO PANELS === */
+main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); gap: calc(var(--u) * 1.1); min-height: 0; }
+.panel { background: var(--panel); border: 2px solid var(--line); border-radius: calc(var(--u) * 1.2); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.panel > .head { display: flex; align-items: center; gap: .8em; padding: .65em 1em; border-bottom: 2px solid var(--line); font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; letter-spacing: .12em; color: var(--accent); white-space: nowrap; }
+.panel > .head .right { margin-left: auto; display: flex; gap: .5em; align-items: center; letter-spacing: 0; }
+.btn { padding: .45em 1em; border-radius: 999px; border: 2px solid var(--line); background: #1B2540; color: var(--text); font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--soft); }
+.btn.on { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+
+/* === 1. THE CONVERSATION === */
+#thread { flex: 1; min-height: 0; overflow-y: auto; padding: 1em; display: flex; flex-direction: column; gap: .9em; }
+#thread .empty { margin: auto; text-align: center; color: var(--soft); max-width: 22em; }
+.you { align-self: flex-end; max-width: 92%; background: #24335C; border: 2px solid #3A4E86; border-radius: 1em 1em .2em 1em; padding: .6em .9em; font: 400 calc(var(--u) * 1.4) / 1.45 'JetBrains Mono', 'Courier New', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.you b { display: block; font: 600 calc(var(--u) * .95) 'Space Grotesk', Arial, sans-serif; letter-spacing: .12em; color: var(--accent); margin-bottom: .3em; }
+.steps { display: flex; flex-wrap: wrap; gap: .4em; }
+.steps span { font: 500 calc(var(--u) * 1.05) 'JetBrains Mono', 'Courier New', monospace; color: var(--soft); border: 1px solid var(--line); border-radius: .5em; padding: .15em .55em; }
+.steps span.now { color: var(--accent); border-color: var(--accent); }
+.ai { max-width: 96%; color: #D9DEEC; font-size: calc(var(--u) * 1.3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai b.t { display: block; font: 600 calc(var(--u) * .95) 'Space Grotesk', Arial, sans-serif; letter-spacing: .12em; color: var(--soft); margin-bottom: .3em; }
+.ai code { font: 400 .92em 'JetBrains Mono', 'Courier New', monospace; color: var(--accent); }
+.meta { font: 500 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; color: var(--soft); }
+.meta.bad { color: var(--bad); }
+#composer { border-top: 2px solid var(--line); padding: .8em 1em; display: flex; flex-direction: column; gap: .6em; }
+#prompt { width: 100%; box-sizing: border-box; min-height: 7.5em; max-height: 60vh; resize: vertical; overflow-y: auto; border: 2px solid var(--line); border-radius: .8em; outline: 0; background: #0E1426; color: var(--text); padding: .7em .9em; font: 400 calc(var(--u) * 1.5) / 1.5 'JetBrains Mono', 'Courier New', monospace; }
+#prompt:focus { border-color: var(--accent); }
+#prompt::placeholder { color: #5B6686; }
+#composer .row { display: flex; gap: .6em; align-items: center; }
+#message { color: var(--bad); font-size: calc(var(--u) * 1.15); flex: 1; }
+#send { margin-left: auto; padding: .5em 1.5em; font-size: calc(var(--u) * 1.5); background: var(--accent); border-color: var(--accent); color: var(--ink); }
+#send:hover { background: #FFB27A; }
+#send.stop { background: #1B2540; border-color: var(--bad); color: var(--bad); }
+
+/* === 2. THE CANVAS === */
+#versions { display: flex; gap: .35em; align-items: center; }
+#versions button { min-width: 2.2em; padding: .3em .6em; border-radius: .6em; border: 2px solid var(--line); background: #1B2540; font: 600 calc(var(--u) * 1.1) 'Space Grotesk', Arial, sans-serif; }
+#versions button.on { border-color: var(--accent); color: var(--accent); }
+#tabs { display: flex; gap: .35em; align-items: center; padding: .45em .9em; border-bottom: 2px solid var(--line); overflow-x: auto; flex: none; }
+#tabs[hidden] { display: none; }
+#tabs button { flex: none; padding: .3em .75em; border-radius: .6em; border: 2px solid var(--line); background: #1B2540; color: var(--text); font: 500 calc(var(--u) * 1.05) 'JetBrains Mono', 'Courier New', monospace; cursor: pointer; }
+#tabs button.pg { font: 600 calc(var(--u) * 1.1) 'Space Grotesk', Arial, sans-serif; }
+#tabs button.on { border-color: var(--accent); color: var(--accent); }
+#stage { flex: 1; min-height: 0; display: flex; }
+#filetext { position: absolute; inset: 0; margin: 0; display: none; overflow: auto; background: #0E1426; color: #C9F2D6; padding: 1em 1.1em 1em 0; font: 400 calc(var(--u) * 1.3) / 1.5 'JetBrains Mono', 'Courier New', monospace; white-space: pre; tab-size: 4; }
+#filetext .ln { display: inline-block; width: 3.2em; padding-right: 1em; text-align: right; color: #5B6686; user-select: none; }
+#view.file { background: #0E1426; }
+#filetext .df { display: block; margin: 1em 0 .3em 1.1em; color: var(--text); font: 700 1em 'Space Grotesk', Arial, sans-serif; letter-spacing: .04em; }
+#filetext .df span { color: var(--soft); font-weight: 600; margin-left: .6em; }
+#filetext .dl { display: block; padding-left: 1.1em; color: #7F8BA8; white-space: pre-wrap; overflow-wrap: anywhere; }
+#filetext .dl.add { color: var(--good); background: rgba(46, 204, 113, .1); }
+#filetext .dl.del { color: var(--bad); background: rgba(255, 90, 90, .1); }
+#filetext .dn { display: block; margin: 1.1em; color: var(--soft); font: 400 1.1em 'Inter', Arial, sans-serif; white-space: normal; }
+#tabs button.sp { font: 600 calc(var(--u) * 1.1) 'Space Grotesk', Arial, sans-serif; }
+#runargs { margin-left: auto; flex: 0 1 26em; min-width: 9em; padding: .3em .7em; border-radius: .6em; border: 2px solid var(--line); background: #0E1426; color: var(--text); font: 400 calc(var(--u) * 1.05) 'JetBrains Mono', 'Courier New', monospace; }
+#runargs:focus { outline: none; border-color: var(--accent); }
+#tabs button.run { background: var(--accent); border-color: var(--accent); color: var(--ink); font: 700 calc(var(--u) * 1.1) 'Space Grotesk', Arial, sans-serif; }
+#tabs button.run[disabled] { opacity: .5; cursor: default; }
+#runout { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; display: none; flex-direction: column; background: #070B16; border-top: 2px solid var(--accent); }
+#view.file.ran #runout { display: flex; }
+#view.file.ran #filetext { bottom: 42%; }
+#runout .top { display: flex; align-items: center; gap: .8em; padding: .4em .9em; color: var(--accent); font: 700 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; letter-spacing: .08em; }
+#runout .top.bad { color: #FF7A7A; }
+#runout .top button { margin-left: auto; background: none; border: 0; color: var(--soft); font-size: 1.3em; cursor: pointer; }
+#runtext { flex: 1; min-height: 0; margin: 0; overflow: auto; padding: .2em 1.1em 1em; color: #F2F5FF; font: 400 calc(var(--u) * 1.4) / 1.5 'JetBrains Mono', 'Courier New', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#view.file #filetext { display: block; }
+#view.file iframe, #view.file #hint { display: none; }
+.ai pre { margin: .5em 0; padding: .55em .75em; border-radius: .6em; background: #0E1426; border: 2px solid var(--line); font: 400 .9em / 1.45 'JetBrains Mono', 'Courier New', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#view { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #fff; }
+#view.empty { background: transparent; }
+#view iframe { position: absolute; left: 0; top: 0; border: 0; background: #fff; transform-origin: 0 0; }
+#view.empty iframe { display: none; }
+#hint { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; color: var(--soft); font-size: calc(var(--u) * 1.7); padding: 2em; }
+#view.empty #hint { display: flex; }
+#badge { position: absolute; right: 12px; top: 12px; z-index: 2; background: var(--accent); color: var(--ink); font: 700 calc(var(--u) * 1.1) 'Space Grotesk', Arial, sans-serif; letter-spacing: .08em; padding: .35em .8em; border-radius: 999px; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+#badge:empty { display: none; }
+#badge.old { background: #1B2540; color: var(--text); border: 2px solid var(--line); }
+#reqs { width: 36%; border-left: 2px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+#reqs[hidden] { display: none; }
+#reqs .name { padding: .5em .9em; border-bottom: 2px solid var(--line); font: 600 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; letter-spacing: .1em; color: var(--soft); }
+#reqtext { margin: .8em .9em 0; min-height: 9em; max-height: 34%; resize: vertical; border: 2px solid var(--line); border-radius: .8em; outline: 0; background: #0E1426; color: var(--text); padding: .6em .8em; font: 400 calc(var(--u) * 1.3) / 1.5 'JetBrains Mono', 'Courier New', monospace; }
+#reqfrom { margin: .8em .9em 0; border: 2px solid var(--line); border-radius: 99em; background: #0E1426; color: var(--text); padding: .45em .9em; font: 600 calc(var(--u) * 1.15) 'Space Grotesk', Arial, sans-serif; outline: 0; }
+#reqfrom:focus { border-color: var(--accent); }
+#promptfrom { align-self: flex-start; max-width: 100%; border: 2px solid var(--line); border-radius: 99em; background: #0E1426; color: var(--text); padding: .35em .9em; font: 600 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; outline: 0; }
+#promptfrom:focus { border-color: var(--accent); }
+#reqtext:focus { border-color: var(--accent); }
+#reqtext::placeholder { color: #5B6686; }
+#reqs .row { display: flex; gap: .6em; align-items: center; padding: .7em .9em; }
+#reqs .row .btn.go { margin-left: auto; background: var(--accent); border-color: var(--accent); color: var(--ink); }
+#reqs .row .btn[disabled] { opacity: .5; cursor: default; }
+#reqmsg { color: var(--bad); font-size: calc(var(--u) * 1.1); padding: 0 .9em; }
+#reqout { flex: 1; min-height: 0; overflow: auto; padding: 0 .9em .9em; display: flex; flex-direction: column; gap: .6em; }
+#reqout .sum { font: 700 calc(var(--u) * 1.6) 'Space Grotesk', Arial, sans-serif; }
+#reqout .note { font: 600 calc(var(--u) * .95) 'Space Grotesk', Arial, sans-serif; letter-spacing: .08em; color: var(--soft); }
+.req { border: 2px solid var(--line); border-radius: .8em; padding: .55em .75em; display: grid; grid-template-columns: auto 1fr; gap: .1em .6em; }
+.req .mark { grid-row: span 2; font: 700 calc(var(--u) * 1.7) / 1 'Space Grotesk', Arial, sans-serif; width: 1.2em; text-align: center; padding-top: .1em; }
+.req .text { font-weight: 600; overflow-wrap: anywhere; }
+.req .why { color: var(--soft); font-size: calc(var(--u) * 1.2); }
+.req .text.wait { font-weight: 400; color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.req .points { list-style: none; margin: .25em 0 0; padding: 0; font-size: calc(var(--u) * 1.2); display: grid; gap: .2em; }
+.req .points li { display: grid; grid-template-columns: 1.1em 1fr; gap: .35em; overflow-wrap: anywhere; }
+.req .points li::before { content: '✓'; color: var(--good); font-weight: 700; }
+.req .points li.no::before { content: '✗'; color: var(--bad); }
+.req .points li.q::before { content: '?'; color: var(--soft); }
+.req.met { border-color: #2E7F52; } .req.met .mark { color: var(--good); }
+.req.not { border-color: #A84444; } .req.not .mark { color: var(--bad); }
+.req.unk .mark, .req.wait .mark { color: var(--soft); }
+#code { width: 38%; border-left: 2px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+#code[hidden] { display: none; }
+#code .name { padding: .5em .9em; border-bottom: 2px solid var(--line); font: 600 calc(var(--u) * 1.05) 'Space Grotesk', Arial, sans-serif; letter-spacing: .1em; color: var(--soft); }
+#code pre { flex: 1; min-height: 0; overflow: auto; padding: .8em .9em; font: 400 calc(var(--u) * 1.15) / 1.45 'JetBrains Mono', 'Courier New', monospace; color: #C9F2D6; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="title">Prompt Canvas</h1>
+    <span class="chip" id="model"></span>
+    <span class="chip" id="status">READY</span>
+    <span class="sizer" style="margin-left:auto">TEXT <button id="text-less">−</button><button id="text-more">+</button></span>
+    <span class="sizer">PAGE <button id="page-less">−</button><button id="page-more">+</button></span>
+    <span id="clock">0<small>s</small></span>
+  </header>
+  <nav id="steps" hidden></nav>
+  <main>
+    <section class="panel">
+      <div class="head">1 · YOU AND THE AI<span class="right"><button class="btn" id="new" title="An empty page and a new conversation. The old one stays on disk.">New canvas</button></span></div>
+      <div id="thread"></div>
+      <div id="composer">
+        <select id="promptfrom" title="Puts a ready-made prompt in the box. It is not sent until you press Send" hidden><option value="">Ready-made prompts…</option></select>
+        <textarea id="prompt" placeholder="Ask for a page or a program. Then ask for a change…" autofocus></textarea>
+        <div class="row"><button class="btn" id="harness" title="On: the AI also gets the team rules file (What is in it? shows all of it), the two npm commands, and a note about them. Off: it gets your prompt and nothing else.">Harness: off</button><button class="btn" id="harnessview" title="Shows what Harness: on adds: the team rules file, the commands the AI may run, and the note about them.">What is in it?</button><span id="message"></span><button class="btn" id="send">Send ▶</button></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="head">2 · THE CANVAS
+        <span class="right">
+          <span id="versions"></span>
+          <button class="btn" id="showreqs" title="Write requirements and let a stronger model check the code against them">Requirements</button>
+          <button class="btn" id="showcode" title="Show the file as the model types it">Code</button>
+          <a class="btn" id="open" target="_blank" hidden>Open ↗</a>
+        </span>
+      </div>
+      <div id="tabs" hidden></div>
+      <div id="stage">
+        <div id="view" class="empty">
+          <div id="badge"></div>
+          <div id="hint">Type a prompt on the left.<br>The page builds here while the AI writes it.</div>
+          <iframe id="frame" title="The page"></iframe>
+          <pre id="filetext"></pre>
+          <div id="runout"><div class="top"><span id="runhead"></span><button id="runclose" title="Hide the output">×</button></div><pre id="runtext"></pre></div>
+        </div>
+        <div id="reqs" hidden>
+          <div class="name">REQUIREMENTS · ONE PER LINE</div>
+          <select id="reqfrom" title="Puts a ready-made list in the box. The lists fit any page or program"><option value="">Start from…</option></select>
+          <textarea id="reqtext" placeholder="Each team has a + and a − button&#10;A score never goes below 0&#10;The scores are still there after a reload"></textarea>
+          <div class="row"><button class="btn" id="reqfix" hidden title="Puts the requirements that are not met in the prompt box, so you can send them to the AI">Misses → prompt</button><button class="btn go" id="reqgo">Check ▶</button></div>
+          <div id="reqmsg"></div>
+          <div id="reqout"></div>
+        </div>
+        <div id="code" hidden><div class="name" id="codename">NO FILE YET</div><pre id="codetext"></pre></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* === STATE === */
+let k = 0;                 // which canvas
+const turns = new Map();   // prompt number -> what was asked and what the AI said
+let busy = false;
+let page = null;           // the page file in the project, once there is one
+let show = 'live';         // 'live', or the number of the prompt whose page is on screen
+let draft = null;          // { file, text }: a web page the model is typing right now
+let files = [];            // the files of the project now
+let tab = 'page';          // 'page', or the name of the file on screen in place of the page
+let code = { file: '', text: '' };
+let stamp = 0;             // changes the address so the browser loads the page again
+let pageZoom = Number(localStorage.getItem('canvas-page') || 1);
+let textZoom = Number(localStorage.getItem('canvas-text') || .9);
+let labStarted = '';
+let scenario = null;       // set when the canvas walks through one existing app, step by step
+let step = Number(localStorage.getItem('canvas-step') || 1);
+
+/* === SIZES === */
+function sizes() {
+  document.documentElement.style.setProperty('--zoom', textZoom);
+  const f = $('frame');
+  f.style.width = `${100 / pageZoom}%`; f.style.height = `${100 / pageZoom}%`; f.style.transform = `scale(${pageZoom})`;
+  localStorage.setItem('canvas-page', pageZoom); localStorage.setItem('canvas-text', textZoom);
+}
+$('text-less').onclick = () => { textZoom = Math.max(.6, +(textZoom - .1).toFixed(2)); sizes(); };
+$('text-more').onclick = () => { textZoom = Math.min(1.6, +(textZoom + .1).toFixed(2)); sizes(); };
+$('page-less').onclick = () => { pageZoom = Math.max(.4, +(pageZoom - .1).toFixed(2)); sizes(); };
+$('page-more').onclick = () => { pageZoom = Math.min(1.6, +(pageZoom + .1).toFixed(2)); sizes(); };
+sizes();
+
+/* === 1. THE CONVERSATION === */
+// The AI answers in Markdown. Bold and code marks are shown as bold and code. The rest stays as typed.
+const words = (s) => esc(s).replace(/```[^\n`]*\n([\s\S]*?)```\n?/g, (m, c) => `<pre>${c.replace(/\n$/, '')}</pre>`).replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '$1')
+  .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+function drawThread() {
+  const box = $('thread');
+  if (!turns.size) { box.innerHTML = '<div class="empty">Nothing asked yet.<br>Every prompt you send goes to the same conversation, so the AI remembers the ones before.</div>'; return; }
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  box.innerHTML = [...turns.values()].map((t) => {
+    const running = t.status === 'running';
+    // The same step several times in a row is shown once, with a count.
+    const groups = [];
+    for (const s of t.steps) { const g = groups[groups.length - 1]; if (g && g.text === s) g.count++; else groups.push({ text: s, count: 1 }); }
+    const steps = groups.map((g, i) => `<span class="${running && i === groups.length - 1 ? 'now' : ''}">${esc(g.text)}${g.count > 1 ? ` ×${g.count}` : ''}</span>`).join('');
+    const built = t.build && !t.build.ok ? `<div class="meta bad">${esc(t.build.what)} failed:<br>${esc(t.build.tail)}</div>` : '';
+    const meta = running ? '' : t.error ? `<div class="meta bad">${esc(t.error)}</div>`
+      : `<div class="meta">${t.seconds} s${t.tokens ? ` · ${t.tokens.toLocaleString()} tokens` : ''}${t.cost !== null ? ` · $${t.cost.toFixed(3)}` : ''}</div>`;
+    return `<div class="you"><b>PROMPT ${t.n}${t.harness ? ' · HARNESS ON' : ''}</b>${esc(t.prompt)}</div>`
+      + (steps ? `<div class="steps">${steps}</div>` : '')
+      + (t.say.trim() ? `<div class="ai"><b class="t">THE AI</b>${words(t.say.trim())}</div>` : running && !steps ? '<div class="meta">Sent. Waiting for the model…</div>' : '')
+      + built + meta;
+  }).join('');
+  if (near) box.scrollTop = box.scrollHeight;
+}
+let threadTimer = 0;
+const drawThreadSoon = () => { if (!threadTimer) threadTimer = setTimeout(() => { threadTimer = 0; drawThread(); }, 80); };
+
+function setBusy(b) {
+  busy = b;
+  $('send').textContent = b ? 'Stop ■' : 'Send ▶';
+  $('send').classList.toggle('stop', b);
+  $('status').textContent = b ? 'THE AI IS WORKING' : 'READY';
+  $('status').classList.toggle('live', b);
+}
+async function post(path, body) {
+  const res = await fetch(path, { method: 'POST', body: JSON.stringify(body || {}) });
+  const out = await res.json().catch(() => ({}));
+  $('message').textContent = res.ok ? '' : out.error || 'That did not work.';
+  return res.ok;
+}
+async function sendPrompt() {
+  if (busy) return post('/api/stop');
+  const text = $('prompt').value.trim();
+  if (!text) return;
+  if (await post('/api/prompt', { prompt: text, harness: harnessOn })) { $('prompt').value = ''; growPrompt(); }
+}
+// The harness switch. It counts for the next prompt, and each prompt in the thread says how it was sent.
+let harnessOn = localStorage.getItem('canvas-harness') === '1';
+const drawHarness = () => { $('harness').textContent = `Harness: ${harnessOn ? 'on' : 'off'}`; $('harness').classList.toggle('on', harnessOn); };
+$('harness').onclick = () => { harnessOn = !harnessOn; localStorage.setItem('canvas-harness', harnessOn ? '1' : '0'); drawHarness(); };
+drawHarness();
+$('send').onclick = sendPrompt;
+function growPrompt() {
+  const t = $('prompt');
+  if (!t.value) { t.style.height = ''; return; }
+  const cap = Math.round(window.innerHeight * 0.6);
+  t.style.height = 'auto';
+  t.style.height = Math.min(t.scrollHeight + 2, cap) + 'px';
+}
+$('prompt').addEventListener('input', growPrompt);
+window.addEventListener('resize', growPrompt);
+$('prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) sendPrompt(); } });
+// New canvas asks twice, so one stray click cannot empty the page in front of a room.
+let sure = 0;
+$('new').onclick = async () => {
+  if (!sure) { $('new').textContent = 'Sure? Click again'; $('new').classList.add('on'); sure = setTimeout(() => { sure = 0; $('new').textContent = 'New canvas'; $('new').classList.remove('on'); }, 3000); return; }
+  clearTimeout(sure); sure = 0; $('new').textContent = 'New canvas'; $('new').classList.remove('on');
+  await post('/api/new');
+};
+
+/* === 2. THE CANVAS === */
+const liveUrl = () => `/c/${k}/live/${page}`;
+function drawVersions() {
+  const done = [...turns.values()].filter((t) => t.status !== 'running' && (t.page || (t.files || []).length));
+  $('versions').innerHTML = done.length < 1 ? '' : done.map((t) => `<button data-v="${t.n}" class="${show === t.n ? 'on' : ''}" title="The page after prompt ${t.n}">${t.n}</button>`).join('')
+    + `<button data-v="live" class="${show === 'live' ? 'on' : ''}" title="The page as it is now">LIVE</button>`;
+}
+$('versions').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  show = b.dataset.v === 'live' ? 'live' : Number(b.dataset.v);
+  settle(); drawCanvas(true);
+});
+// The tabs over the canvas: the page, and each file of the project. A file such as hello.py
+// is not a page, so its text is shown in place of the page. The built copy is left out.
+const WEB = /\.(html?|css|m?js|jsx|tsx?|json|svg|vue|svelte)$/i;
+const viewFiles = () => (show === 'live' ? files : (turns.get(show) || {}).files || []).filter((f) => !/^(dist|build)\//.test(f));
+const viewPage = () => (show === 'live' ? page : (turns.get(show) || {}).page);
+const typing = () => busy && show === 'live' && code.tool === 'Write' && !code.saved && code.file === tab;
+// With no page to show, the first file is shown. A tab whose file is gone goes back to the page.
+function settle() {
+  const list = viewFiles();
+  if (SPECIAL.includes(tab)) return;
+  // In a scenario with no page of its own, the Page tab is the running app.
+  if (tab === 'page' && !viewPage() && !draft && scenario && scenario.appUrl) { tab = ATAB; return; }
+  if (tab !== 'page' && !list.includes(tab) && !typing()) tab = 'page';
+  if (tab === 'page' && !viewPage() && !draft && list.length) tab = list[0];
+}
+function drawTabs() {
+  const list = viewFiles();
+  const typed = document.activeElement && document.activeElement.id === 'runargs';
+  const names = tab !== 'page' && !list.includes(tab) ? [...list, tab] : list;
+  const app = scenario && scenario.appUrl ? `<button class="sp${tab === ATAB ? ' on' : ''}" data-tab="${ATAB}" title="The app as it runs now. A change shows here only after it is deployed. Click again to load it again">${esc(scenario.appName)}</button>` : '';
+  const changes = scenario && scenario.seeded ? `<button class="sp${tab === CTAB ? ' on' : ''}" data-tab="${CTAB}" title="The lines the AI changed in the app. This is what a pull request shows">Changes</button>` : '';
+  $('tabs').hidden = !names.length && !app;
+  $('tabs').innerHTML = app + (viewPage() || draft || !app ? `<button class="pg${tab === 'page' ? ' on' : ''}" data-tab="page">Page</button>` : '') + changes + names.filter((f) => f !== ATAB && f !== CTAB).map((f) => `<button class="${tab === f ? 'on' : ''}" data-tab="${esc(f)}">${f === HTAB ? 'Harness' : esc(f)}</button>`).join('')
+ + (canRun() ? `<input id="runargs" placeholder="arguments, such as grades.csv --out cards" title="Words to put after the file name when it runs. Press Enter to run." value="${esc(runArgs.get(tab) || '')}">` : '')
+    + (canRun() ? `<button class="run" data-run="1" title="Runs this file on the lab's computer and shows what it prints"${runBusy || (busy && show === 'live') ? ' disabled' : ''}>${runBusy ? 'Running…' : 'Run ▶'}</button>` : '');
+  // The row was drawn again. Someone typing arguments keeps the cursor.
+  const box = $('runargs');
+  if (typed && box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+}
+$('tabs').addEventListener('input', (e) => { if (e.target.id === 'runargs') runArgs.set(tab, e.target.value); });
+$('tabs').addEventListener('keydown', (e) => { if (e.target.id === 'runargs' && e.key === 'Enter') { e.preventDefault(); runNow(); } });
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.run) return runNow(); tab = b.dataset.tab; drawCanvas(true); });
+// Run ▶: the lab runs the file on screen and shows what it printed. One result is kept per file and version.
+let runTypes = [], runBusy = false;
+const runArgs = new Map();   // what was typed in the arguments box, per file
+const runs = new Map();
+const runKey = () => `${show}/${tab}`;
+const canRun = () => tab !== 'page' && !SPECIAL.includes(tab) && viewFiles().includes(tab) && runTypes.some((x) => tab.toLowerCase().endsWith(x));
+function drawRun() {
+  const r = runs.get(runKey());
+  $('view').classList.toggle('ran', Boolean(r) && tab !== 'page');
+  if (!r) return;
+  const bad = !r.running && (r.error || r.code !== 0);
+  $('runhead').textContent = r.running ? 'RUNNING…' : r.error ? 'DID NOT RUN' : r.timedOut ? `STOPPED AFTER ${r.limit} SECONDS` : `OUTPUT · ${r.code === 0 ? 'FINISHED' : `ERROR, EXIT CODE ${r.code}`} · ${r.seconds} S`;
+  $('runhead').parentNode.classList.toggle('bad', Boolean(bad));
+  const made = !r.made || !r.made.length ? '' : `\n\nNew files, now tabs: ${r.made.join(', ')}` + (r.left ? ` (and ${r.left} not kept)` : '');
+  $('runtext').textContent = r.running ? '' : r.error || `$ ${r.command}\n` + (r.out || '(It printed nothing.)') + (r.cut ? '\n… the rest was cut off.' : '') + made;
+}
+async function runNow() {
+  if (runBusy || !canRun()) return;
+  const key = runKey(), body = { view: show, file: tab, args: runArgs.get(tab) || '' };
+  runBusy = true; runs.set(key, { running: true }); drawTabs(); drawRun();
+  const res = await fetch('/api/run', { method: 'POST', body: JSON.stringify(body) }).catch(() => null);
+  const out = res ? await res.json().catch(() => ({})) : {};
+  runs.set(key, res && res.ok ? out : { error: out.error || 'That did not work.' });
+  runBusy = false; drawTabs(); drawRun();
+}
+$('runclose').onclick = () => { runs.delete(runKey()); drawRun(); };
+// The harness tab is not a file in the project. It lists what Harness: on adds to a prompt.
+// So are the running app and the list of changes, in a scenario.
+const HTAB = ':harness:', ATAB = ':app:', CTAB = ':changes:', SPECIAL = [HTAB, ATAB, CTAB];
+// The lines this version changed, file by file: red was taken away, green was added.
+async function loadChanges() {
+  const from = show;
+  const res = await fetch(`/api/changes?view=${show}`).catch(() => null);
+  const d = res && res.ok ? await res.json() : null;
+  if (tab !== CTAB || show !== from) return;
+  const box = $('filetext');
+  if (!d) { box.innerHTML = '<span class="dn">Could not read the changes.</span>'; return; }
+  if (!d.files.length) { box.innerHTML = '<span class="dn">Nothing is changed yet. The project is the app as it runs today.</span>'; return; }
+  box.innerHTML = `<span class="dn">${d.files.length} file${d.files.length === 1 ? '' : 's'} changed · +${d.added} −${d.removed} lines · against the app as it runs today</span>`
+    + d.files.map((f) => `<span class="df">${esc(f.file)}<span>${f.status === 'changed' ? '' : f.status + ' · '}+${f.added} −${f.removed}</span></span>`
+      + f.lines.map((l) => `<span class="dl${l.t === '+' ? ' add' : l.t === '-' ? ' del' : ''}">${l.t === '…' ? '⋯' : esc(l.t + ' ' + l.s)}</span>`).join('')
+      + (f.more ? `<span class="dn">… and ${f.more} more lines</span>` : '')).join('');
+}
+let harnessParts = null;
+function harnessText() {
+  const h = harnessParts || { rules: '', commands: [], note: '' };
+  return ['WHAT "HARNESS: ON" ADDS TO YOUR PROMPT', 'With the harness off, the AI gets your prompt and tools for files. Nothing else.', '',
+    '━━ 1 · THE TEAM RULES FILE ━━', 'Put in the project folder as CLAUDE.md. The AI reads it before it starts.', '', h.rules.trim(), '',
+    '━━ 2 · COMMANDS THE AI MAY RUN ━━', h.commands.length ? h.commands.join('\n') : 'None. Installs are switched off on this computer.', 'Every other command is refused.',
+    ...(h.note ? ['', '━━ 3 · A NOTE ADDED TO THE AI\'S INSTRUCTIONS ━━', h.note] : [])].join('\n');
+}
+$('harnessview').onclick = () => { tab = tab === HTAB ? 'page' : HTAB; settle(); drawCanvas(true); };
+function showFile(text) {
+  const box = $('filetext');
+  box.innerHTML = text.includes('\u0000') ? 'This file is not text.' : text.replace(/\n$/, '').split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${esc(l)}`).join('\n');
+  if (typing()) box.scrollTop = box.scrollHeight;
+}
+async function loadFile() {
+  const name = tab, from = show;
+  const res = await fetch(`/c/${k}/${show}/${name.split('/').map(encodeURIComponent).join('/')}?v=${++stamp}`).catch(() => null);
+  const text = res && res.ok ? await res.text() : '';
+  if (tab === name && show === from && !typing()) showFile(text);
+}
+let fileTimer = 0;
+const showFileSoon = () => { if (!fileTimer) fileTimer = setTimeout(() => { fileTimer = 0; if (typing()) showFile(code.text); }, 150); };
+
+// Puts the right thing in the frame: the page the model is typing, the page on disk, or an older one.
+function drawCanvas(load) {
+  const frame = $('frame'), view = $('view'), badge = $('badge');
+  drawVersions(); drawTabs();
+  view.classList.toggle('file', tab !== 'page' && tab !== ATAB); drawRun();
+  if (tab === ATAB) {
+    // The app that is running, not the project on the canvas.
+    view.classList.remove('empty');
+    badge.textContent = 'RUNNING NOW · NOT YOUR CHANGES'; badge.className = 'old';
+    $('open').hidden = false; $('open').href = scenario.appUrl;
+    if (load) { frame.onload = null; frame.removeAttribute('srcdoc'); frame.src = `${scenario.appUrl}${scenario.appUrl.includes('?') ? '&' : '?'}v=${++stamp}`; }
+    return;
+  }
+  if (tab !== 'page') {
+    view.classList.remove('empty');
+    badge.textContent = typing() ? `WRITING ${tab.toUpperCase()}…` : show === 'live' ? '' : `AFTER PROMPT ${show}`; badge.className = show === 'live' ? '' : 'old';
+    if (tab === HTAB) { badge.textContent = ''; badge.className = ''; showFile(harnessText()); return; }
+    if (tab === CTAB) { if (load) loadChanges(); return; }
+    if (typing()) showFile(code.text); else if (load) loadFile();
+    return;
+  }
+  if (show !== 'live') {
+    const t = turns.get(show);
+    badge.textContent = `AFTER PROMPT ${show}`; badge.className = 'old';
+    if (!t.page) { view.classList.add('empty'); $('open').hidden = true; return; }
+    view.classList.remove('empty');
+    if (load) { frame.removeAttribute('srcdoc'); frame.src = `/c/${k}/${show}/${t.page}?v=${++stamp}`; }
+    $('open').hidden = false; $('open').href = `/c/${k}/${show}/${t.page}`;
+    return;
+  }
+  badge.className = '';
+  if (draft) {
+    view.classList.remove('empty');
+    badge.textContent = `WRITING ${draft.file.toUpperCase()}…`;
+    // The page so far, as the browser reads it. An unfinished page is still a page.
+    let y = 0; try { y = frame.contentWindow.scrollY; } catch (e) { y = 0; }
+    frame.onload = () => { try { frame.contentWindow.scrollTo(0, y); } catch (e) { /* a page that cannot scroll yet */ } };
+    frame.srcdoc = `<base href="/c/${k}/live/">` + draft.text;
+    return;
+  }
+  badge.textContent = busy && page ? 'CHANGING…' : '';
+  if (!page) { view.classList.add('empty'); $('open').hidden = true; return; }
+  view.classList.remove('empty');
+  $('open').hidden = false; $('open').href = liveUrl();
+  if (load) { frame.onload = null; frame.removeAttribute('srcdoc'); frame.src = `${liveUrl()}?v=${++stamp}`; }
+}
+let draftTimer = 0;
+const drawDraftSoon = () => { if (!draftTimer) draftTimer = setTimeout(() => { draftTimer = 0; if (draft && show === 'live') drawCanvas(false); }, 350); };
+
+// One side pane at a time: the code, or the requirements.
+function pane(which) {
+  for (const id of ['code', 'reqs']) { const open = id === which && $(id).hidden; $(id).hidden = !open; $(`show${id}`).classList.toggle('on', open); }
+  drawCode(); drawCheck();
+}
+$('showcode').onclick = () => pane('code');
+$('showreqs').onclick = () => pane('reqs');
+
+/* === REQUIREMENTS: a stronger model reads the code of the page on screen === */
+let check = null, checkModel = '';
+$('reqtext').value = localStorage.getItem('canvas-reqs') || '';
+$('reqtext').addEventListener('input', () => localStorage.setItem('canvas-reqs', $('reqtext').value));
+// A ready-made list replaces what is in the box. The dropdown then goes back to "Start from…".
+let presets = [];
+// Ready-made prompts. One goes in the box and waits for Send. A "copy" entry is text for
+// somewhere else, so it goes to the clipboard and the prompt box stays as it is.
+let ready = [];
+$('promptfrom').onchange = async () => {
+  const r = ready[Number($('promptfrom').value)];
+  $('promptfrom').value = '';
+  if (!r) return;
+  if (!r.copy) { $('prompt').value = r.text; growPrompt(); $('prompt').focus(); $('message').textContent = ''; return; }
+  const ok = await navigator.clipboard.writeText(r.text).then(() => true, () => false);
+  $('message').textContent = ok ? 'Copied ✓' : 'Could not copy.';
+  if (!ok) { $('prompt').value = r.text; growPrompt(); $('prompt').focus(); $('prompt').select(); }
+};
+$('reqfrom').onchange = () => {
+  const p = presets[Number($('reqfrom').value)];
+  if (p) { $('reqtext').value = p.text; localStorage.setItem('canvas-reqs', p.text); }
+  $('reqfrom').value = '';
+};
+$('reqgo').onclick = async () => {
+  const res = await fetch('/api/check', { method: 'POST', body: JSON.stringify({ requirements: $('reqtext').value, view: show }) });
+  const out = await res.json().catch(() => ({}));
+  $('reqmsg').textContent = res.ok ? '' : out.error || 'That did not work.';
+};
+$('reqfix').onclick = () => {
+  const miss = check.items.filter((i) => i.verdict === 'not met');
+  $('prompt').value = `These requirements are not met yet. Please fix them:\n${miss.map((i) => `- ${i.text}\n${(i.points || []).filter((x) => !x.ok).map((x) => `  - Missing: ${x.text}`).join('\n')}`).join('\n')}`;
+  growPrompt();
+  $('prompt').focus();
+};
+function drawCheck() {
+  if ($('reqs').hidden) return;
+  const running = check && check.status === 'running';
+  $('reqgo').disabled = running;
+  $('reqgo').textContent = running ? 'Checking…' : 'Check ▶';
+  $('reqfix').hidden = !(check && check.status === 'done' && check.items.some((i) => i.verdict === 'not met'));
+  if (!check) { $('reqout').innerHTML = `<div class="note">${esc(checkModel.toUpperCase())} WILL READ THE CODE OF THE VERSION ON SCREEN.</div>`; return; }
+  const where = check.view === 'live' ? 'THE PROJECT' : `THE PROJECT AFTER PROMPT ${check.view}`;
+  const met = check.items.filter((i) => i.verdict === 'met').length;
+  const head = running ? `<div class="sum">Reading the code…</div><div class="note">${esc(check.model.toUpperCase())} · ${where}</div>`
+    : check.error ? `<div class="sum" style="color:var(--bad)">${esc(check.error)}</div>`
+      : `<div class="sum">${met} of ${check.items.length} met</div><div class="note">${esc(check.model.toUpperCase())} READ THE CODE OF ${where}. IT DID NOT OPEN OR RUN IT · AN OPINION, NOT A TEST · ${check.seconds} S${check.cost !== null ? ` · $${check.cost.toFixed(2)}` : ''}</div>`;
+  const kind = { met: ['met', '✓'], 'not met': ['not', '✗'], 'cannot tell': ['unk', '?'], '': ['wait', '…'] };
+  $('reqout').innerHTML = head + check.items.map((i) => { const [c, m] = kind[i.verdict] || kind['']; const pts = i.points || [];
+    // After the check the card shows a short name and the findings. The full requirement is in the box above, and in the tooltip.
+    const name = pts.length ? `<span class="text" title="${esc(i.text)}">${i.n} · ${esc(i.title || i.text.slice(0, 60))}</span>` : `<span class="text wait" title="${esc(i.text)}">${i.n} · ${esc(i.text)}</span>`;
+    const body = pts.length ? `<ul class="points">${pts.map((x) => `<li class="${x.ok ? '' : i.verdict === 'cannot tell' ? 'q' : 'no'}">${words(x.text)}</li>`).join('')}</ul>` : `<span class="why">${running ? 'Waiting…' : ''}</span>`;
+    return `<div class="req ${c}"><span class="mark">${m}</span>${name}${body}</div>`; }).join('');
+}
+let codeTimer = 0;
+function drawCode() {
+  if ($('code').hidden) return;
+  $('codename').textContent = code.file ? `${code.tool === 'Edit' ? 'NEW LINES FOR' : 'THE FILE'} ${code.file.toUpperCase()}` : 'NO FILE YET';
+  const pre = $('codetext');
+  pre.textContent = code.text;
+  pre.scrollTop = pre.scrollHeight;
+}
+const drawCodeSoon = () => { if (!codeTimer) codeTimer = setTimeout(() => { codeTimer = 0; drawCode(); }, 120); };
+
+/* === THE STEPS OF A SCENARIO === */
+// A step picks the ready-made prompts for that part of the work, and says which part of the
+// harness helps there. It changes nothing else: the conversation and the project carry on.
+function drawSteps() {
+  const steps = scenario ? scenario.steps : [];
+  $('steps').hidden = !steps.length;
+  if (!steps.length) { drawReady(); return; }
+  if (!steps.some((x) => x.n === step)) step = steps[0].n;
+  const cur = steps.find((x) => x.n === step);
+  $('steps').innerHTML = steps.map((x) => `<button data-step="${x.n}" class="${x.n === step ? 'on' : x.n < step ? 'past' : ''}"><b>${x.n}</b>${esc(x.name)}</button>`).join('')
+    + `<span id="stepabout" title="${esc(cur.about)}">${esc(cur.about)}</span><span class="chip live" id="steppart" title="The part of the harness that helps in this step">${esc(cur.part)}</span>`;
+  drawReady();
+}
+$('steps').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; step = Number(b.dataset.step); localStorage.setItem('canvas-step', step); drawSteps(); });
+// The dropdown holds the prompts of the step on screen. A prompt with no step is in every step.
+function drawReady() {
+  const list = ready.map((r, i) => ({ r, i })).filter((x) => !scenario || !x.r.step || x.r.step === step);
+  $('promptfrom').innerHTML = `<option value="">${scenario && scenario.steps.length ? `Prompts for step ${step}…` : 'Ready-made prompts…'}</option>` + list.map((x) => `<option value="${x.i}">${esc(x.r.name)}${x.r.copy ? ' (copies)' : ''}</option>`).join('');
+  $('promptfrom').hidden = !list.length;
+}
+
+/* === EVENTS FROM THE SERVER === */
+function hello(e) {
+  if (labStarted && labStarted !== e.started) { location.reload(); return; }
+  labStarted = e.started;
+  k = e.k; turns.clear(); e.turns.forEach((t) => turns.set(t.n, t));
+  page = e.page; files = e.files || []; show = 'live'; tab = 'page'; draft = null; code = { file: '', text: '' }; check = e.check || null; checkModel = e.checkModel || '';
+  harnessParts = e.harness || null; runTypes = e.run || []; runs.clear(); ready = e.prompts || [];
+  scenario = e.scenario || null;
+  $('title').textContent = scenario ? scenario.title : 'Prompt Canvas'; document.title = $('title').textContent;
+  if (scenario && scenario.seeded) $('prompt').placeholder = 'Ask about the app. Then ask for a change…';
+  drawSteps();
+  presets = e.presets || []; $('reqfrom').innerHTML = '<option value="">Start from…</option>' + presets.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join(''); $('reqfrom').hidden = !presets.length;
+  $('model').textContent = `${e.model} · effort ${e.effort}`.toUpperCase();
+  setBusy(e.busy); settle(); drawThread(); drawCanvas(true); drawCode(); drawCheck();
+}
+const events = new EventSource('/api/events');
+events.onmessage = (m) => {
+  const e = JSON.parse(m.data);
+  if (e.type === 'hello') return hello(e);
+  if (e.k !== k) return;
+  if (e.type === 'check') { check = e.check; drawCheck(); return; }
+  const t = turns.get(e.n);
+  if (e.type === 'turn') { turns.set(e.turn.n, e.turn); show = 'live'; draft = null; setBusy(true); drawThread(); $('thread').scrollTop = $('thread').scrollHeight; drawCanvas(false); }
+  else if (e.type === 'say' && t) { t.say += e.text; drawThreadSoon(); }
+  else if (e.type === 'step' && t) { t.steps.push(e.text); drawThreadSoon(); }
+  else if (e.type === 'codefile') {
+    code = { file: e.file, text: '', tool: e.tool };
+    draft = e.tool === 'Write' && /\.html?$/i.test(e.file) && !e.file.includes('/') ? { file: e.file, text: '' } : null;
+    drawCodeSoon();
+    // A file that is not part of a web page, such as hello.py, comes to the front while it is typed.
+    // So does the page, when the AI goes back to writing it.
+    if (show === 'live' && e.tool === 'Write' && !WEB.test(e.file)) { tab = e.file; drawCanvas(false); }
+    else if (show === 'live' && draft && tab !== 'page') { tab = 'page'; drawCanvas(false); }
+  }
+  else if (e.type === 'code') { code.text += e.text; drawCodeSoon(); if (draft && draft.file === e.file) { draft.text += e.text; drawDraftSoon(); } if (typing()) showFileSoon(); }
+  else if (e.type === 'files') { runs.delete(`live/${e.file}`); page = e.page; files = e.files || files; draft = null; if (e.file === code.file) code.saved = true;
+    // The canvas follows the AI: a saved file that is not part of a web page comes to the front, and a saved web file brings the page back.
+    // In a scenario the app's own code is not a page to look at: its changes come to the front.
+    if (show === 'live' && e.file && tab !== e.file) tab = !WEB.test(e.file) ? e.file : scenario && scenario.seeded && !(/\.html?$/i.test(e.file) && !e.file.includes('/')) ? CTAB : 'page';
+    if (show === 'live') { settle(); drawCanvas(true); } }
+  else if (e.type === 'done') { turns.set(e.turn.n, e.turn); page = e.turn.page || page; files = e.turn.files || files; draft = null; setBusy(false); drawThread(); if (show === 'live') { settle(); drawCanvas(true); } else drawVersions(); $('prompt').focus(); }
+};
+// The clock counts the prompt that is running.
+setInterval(() => {
+  const last = [...turns.values()].pop();
+  const s = !last ? 0 : last.status === 'running' ? Math.round((Date.now() - last.startedAt) / 1000) : last.seconds;
+  $('clock').firstChild.nodeValue = s;
+}, 250);
+</script>
+</body>
+</html>

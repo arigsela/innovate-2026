@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Participant Wheel Picker</title>
+  <style>
+    :root {
+      --bg: #0B1020;
+      --text: #F2F5FF;
+      --accent: #FF9A3D;
+      --card: #141B31;
+      --border: #2A3556;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      width: 100%;
+      max-width: 880px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.7rem;
+      color: var(--accent);
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      opacity: 0.8;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    textarea {
+      width: 100%;
+      height: 240px;
+      resize: vertical;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font: inherit;
+      line-height: 1.4;
+    }
+    textarea:focus, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .hint {
+      font-size: 0.85rem;
+      opacity: 0.7;
+      margin: 6px 0 0;
+    }
+    .message {
+      min-height: 1.4em;
+      margin: 12px 0 0;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .wheel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid var(--accent);
+      margin-bottom: -6px;
+      position: relative;
+      z-index: 1;
+    }
+    canvas {
+      max-width: 100%;
+      height: auto;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    button {
+      font: inherit;
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: #1A1206;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .result {
+      margin-top: 18px;
+      min-height: 2.2em;
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .result span { color: var(--accent); }
+    footer {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Participant Wheel Picker</h1>
+    <p class="subtitle">Enter one participant per line, then spin the wheel to pick a winner.</p>
+
+    <div class="layout">
+      <div>
+        <label for="names">Participants</label>
+        <textarea id="names" spellcheck="false">Alice
+Bob
+Chandra
+Diego
+Elena
+Farid</textarea>
+        <p class="hint">Blank lines are ignored. Duplicate names are kept.</p>
+        <p id="message" class="message" role="alert"></p>
+      </div>
+
+      <div class="wheel-wrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel" width="420" height="420" aria-label="Spinning wheel of participants" role="img"></canvas>
+        <div class="controls">
+          <button id="spinBtn" type="button">Spin the wheel</button>
+          <button id="removeBtn" type="button" class="secondary" disabled>Remove winner</button>
+        </div>
+        <div id="result" class="result" aria-live="polite"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>Built by Team Innovate</footer>
+
+  <script>
+    (function () {
+      const COLORS = ["#FF9A3D", "#3D8BFF", "#2EC4B6", "#E71D73", "#8AC926", "#9B5DE5", "#F15BB5", "#00BBF9", "#FEE440", "#F94144"];
+      const SPIN_MS = 4500;
+
+      const namesInput = document.getElementById("names");
+      const canvas = document.getElementById("wheel");
+      const ctx = canvas.getContext("2d");
+      const spinBtn = document.getElementById("spinBtn");
+      const removeBtn = document.getElementById("removeBtn");
+      const messageEl = document.getElementById("message");
+      const resultEl = document.getElementById("result");
+
+      let participants = [];
+      let rotation = 0;      // current wheel rotation in radians
+      let spinning = false;
+      let lastWinner = null;
+
+      function parseNames() {
+        return namesInput.value
+          .split("\n")
+          .map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length > 0; });
+      }
+
+      function setMessage(text) {
+        messageEl.textContent = text;
+      }
+
+      function drawWheel() {
+        const size = canvas.width;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = size / 2 - 6;
+        const n = participants.length;
+
+        ctx.clearRect(0, 0, size, size);
+
+        if (n === 0) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = "#1E2846";
+          ctx.fill();
+          ctx.fillStyle = "#F2F5FF";
+          ctx.font = "600 18px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("No participants", cx, cy);
+          return;
+        }
+
+        const slice = (Math.PI * 2) / n;
+
+        for (let i = 0; i < n; i++) {
+          const start = rotation + i * slice;
+          const end = start + slice;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = COLORS[i % COLORS.length];
+          ctx.fill();
+          ctx.strokeStyle = "#0B1020";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Label
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + slice / 2);
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#0B1020";
+          const fontSize = Math.max(10, Math.min(20, 220 / n));
+          ctx.font = "700 " + fontSize + "px system-ui, sans-serif";
+          let label = participants[i];
+          const maxLen = radius - 24;
+          while (label.length > 1 && ctx.measureText(label).width > maxLen) {
+            label = label.slice(0, -1);
+          }
+          if (label !== participants[i]) label += "…";
+          ctx.fillText(label, radius - 14, 0);
+          ctx.restore();
+        }
+
+        // Centre hub
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fillStyle = "#141B31";
+        ctx.fill();
+        ctx.strokeStyle = "#FF9A3D";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      function winnerIndexAt(rot) {
+        const n = participants.length;
+        const slice = (Math.PI * 2) / n;
+        // Pointer sits at the top: canvas angle -PI/2.
+        let a = (-Math.PI / 2 - rot) % (Math.PI * 2);
+        if (a < 0) a += Math.PI * 2;
+        return Math.floor(a / slice) % n;
+      }
+
+      function refreshFromInput() {
+        participants = parseNames();
+        lastWinner = null;
+        resultEl.textContent = "";
+        removeBtn.disabled = true;
+        drawWheel();
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function spin() {
+        if (spinning) return;
+        participants = parseNames();
+
+        if (participants.length < 2) {
+          setMessage("Please enter at least 2 participants to spin.");
+          resultEl.textContent = "";
+          drawWheel();
+          return;
+        }
+
+        setMessage("");
+        resultEl.textContent = "";
+        lastWinner = null;
+        removeBtn.disabled = true;
+        spinning = true;
+        spinBtn.disabled = true;
+
+        const startRot = rotation;
+        const extraTurns = 5 + Math.floor(Math.random() * 4);
+        const endRot = startRot + extraTurns * Math.PI * 2 + Math.random() * Math.PI * 2;
+        const startTime = performance.now();
+
+        function frame(now) {
+          const t = Math.min(1, (now - startTime) / SPIN_MS);
+          rotation = startRot + (endRot - startRot) * easeOutCubic(t);
+          drawWheel();
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            spinning = false;
+            spinBtn.disabled = false;
+            const idx = winnerIndexAt(rotation);
+            lastWinner = idx;
+            resultEl.textContent = "";
+            const span = document.createElement("span");
+            span.textContent = participants[idx];
+            resultEl.append("Winner: ", span);
+            removeBtn.disabled = false;
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function removeWinner() {
+        if (lastWinner === null || spinning) return;
+        const lines = namesInput.value.split("\n");
+        // Remove the first line whose trimmed text matches the winner's name
+        const winnerName = participants[lastWinner];
+        const pos = lines.findIndex(function (l) { return l.trim() === winnerName; });
+        if (pos !== -1) lines.splice(pos, 1);
+        namesInput.value = lines.join("\n");
+        refreshFromInput();
+        setMessage("Removed " + winnerName + ".");
+      }
+
+      namesInput.addEventListener("input", refreshFromInput);
+      spinBtn.addEventListener("click", spin);
+      removeBtn.addEventListener("click", removeWinner);
+
+      participants = parseNames();
+      drawWheel();
+    })();
+  </script>
+</body>
+</html>

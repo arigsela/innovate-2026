@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Development and Vibe Coding</title>
+<style>
+@font-face {
+  font-family: Space Grotesk;
+  src: url("../fonts/SpaceGrotesk-1.woff2") format("woff2");
+  font-weight: 300 700;
+}
+@font-face {
+  font-family: Inter;
+  src: url("../fonts/Inter-1.woff2") format("woff2");
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: JetBrains Mono;
+  src: url("../fonts/JetBrainsMono-1.woff2") format("woff2");
+  font-weight: 100 800;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body {
+  background: #0A0E1C;
+  color: #EEF2FB;
+  font-family: Inter, sans-serif;
+}
+main {
+  height: 100%;
+  padding: 96px;
+  display: grid;
+  grid-template-columns: 1fr 568px;
+  gap: 72px;
+}
+.intro { display: flex; flex-direction: column; }
+.school {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 0;
+  font: 600 32px/1.3 "Space Grotesk", sans-serif;
+}
+.school::before {
+  content: "";
+  width: 12px;
+  height: 32px;
+  background: #FF8A3D;
+}
+.school::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: #26304D;
+}
+.heading { margin: auto 0; }
+.label {
+  margin: 0 0 26px;
+  color: #FF8A3D;
+  font-size: 25px;
+  font-weight: 550;
+  letter-spacing: .045em;
+}
+h1 {
+  margin: 0;
+  font: 700 110px/1.04 "Space Grotesk", sans-serif;
+  letter-spacing: .005em;
+}
+.speaker {
+  display: flex;
+  align-items: center;
+  gap: 38px;
+  padding-top: 36px;
+  border-top: 2px solid #26304D;
+}
+.portrait { width: 230px; height: 230px; border-radius: 24px; }
+h2 { margin: 0; font: 600 60px/1.15 "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+.role { margin: 10px 0 0; color: #9AA6C4; font-size: 32px; }
+.resources {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  background: #131A2E;
+  border: 2px solid #26304D;
+  border-radius: 24px;
+  padding: 28px 40px;
+}
+figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+figure:first-child { padding-bottom: 24px; }
+figure + figure { border-top: 2px solid #26304D; padding-top: 24px; }
+.qr { width: 300px; height: 300px; padding: 16px; background: #fff; image-rendering: pixelated; }
+figcaption { font: 600 30px/1.2 "Space Grotesk", sans-serif; }
+.url {
+  display: block;
+  margin-top: 4px;
+  font: 400 24px/1.25 "JetBrains Mono", monospace;
+  color: #9AA6C4;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<main>
+  <section class="intro">
+    <p class="school">FCS Innovation Academy</p>
+    <div class="heading">
+      <p class="label">Introductory workshop</p>
+      <h1>AI Development<br>and Vibe Coding</h1>
+    </div>
+    <div class="speaker">
+      <img class="portrait" src="photo.png" alt="Ari Sela">
+      <div>
+        <h2>Ari Sela</h2>
+        <p class="role">Senior Platform Engineer</p>
+      </div>
+    </div>
+  </section>
+  <aside class="resources">
+    <figure>
+      <img class="qr" src="qr-linkedin.png" alt="LinkedIn QR code">
+      <figcaption>LinkedIn<span class="url">linkedin.com/in/ari-g-sela</span></figcaption>
+    </figure>
+    <figure>
+      <img class="qr" src="qr-repo.png" alt="Workshop material QR code">
+      <figcaption>Workshop material<span class="url">github.com/arigsela/innovate-2026</span></figcaption>
+    </figure>
+  </aside>
+</main>
+</body>
+</html>

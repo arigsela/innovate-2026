@@ -1,0 +1,30 @@
+{
+  "button": "What is wrong",
+  "intro": "Four faults, each hides the next. Click one:",
+  "items": [
+    {
+      "name": "Fault 1 \u00b7 config.json",
+      "try": "Read the first error above.",
+      "see": "A comma after the last line of config.json, so the file cannot be read.",
+      "should": "No comma there. The AI can find this by reading the file."
+    },
+    {
+      "name": "Fault 2 \u00b7 config.json",
+      "try": "Fix fault 1 and build again.",
+      "see": "config.json names data/sales-week47.csv. The file is data/sales_week47.csv.",
+      "should": "The name of the file that exists. The AI can find this by listing the folder."
+    },
+    {
+      "name": "Fault 3 \u00b7 the sales file",
+      "try": "Fix fault 2 and build again.",
+      "see": "Line 10: the Pedals price was typed as 12,50.",
+      "should": "12.50. The AI can guess it. The paper receipt is the proof."
+    },
+    {
+      "name": "Fault 4 \u00b7 the sales file",
+      "try": "Fix fault 3 and build again.",
+      "see": "Line 15: the Inner tube sale has no price.",
+      "should": "8.00, from the paper receipt. It is in no file, so the AI cannot know it."
+    }
+  ]
+}

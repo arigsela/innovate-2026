@@ -1,0 +1,7 @@
+# 5a · Write a smoke test for the live app
+Our app is deployed. Write smoke.mjs, a Node program with the standard library only, that takes two arguments, the app's base URL and an old coach key, and checks the running app from the outside. It must not change the board when the app is correct. The checks:
+1. GET /api/health answers ok. Print the version it reports.
+2. GET /api/scores gives scores that are numbers, with the best score first.
+3. POST /api/scores with name=smoke and score=999999 is refused.
+4. POST /api/admin/reset with the old coach key in the header x-admin-key is refused. That key was once written in our code, so it must never work again. Do not write the key in smoke.mjs: read it from the second argument.
+Print one line for each check that starts with PASS or FAIL, then one summary line. Exit with code 1 if a check fails.

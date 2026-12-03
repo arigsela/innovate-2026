@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vibe coding or AI-assisted development</title>
+<style>
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk-1.woff2") format("woff2"); font-weight: 300 700; }
+@font-face { font-family: "Inter"; src: url("fonts/Inter-1.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-1.woff2") format("woff2"); font-weight: 100 800; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { background: #0A0E1C; color: #EEF2FB; font-family: "Inter", sans-serif; box-sizing: border-box; padding: 72px 96px; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 20px; font: 600 32px/1 "Space Grotesk", sans-serif; }
+.top::before { content: ""; width: 12px; height: 32px; background: #FF8A3D; }
+.top::after { content: ""; flex: 1; height: 2px; background: #26304D; }
+.label { margin: 48px 0 0; color: #FF8A3D; font: 600 26px/1 "Space Grotesk", sans-serif; letter-spacing: .04em; }
+h1 { margin: 16px 0 0; font: 700 84px/1.05 "Space Grotesk", sans-serif; letter-spacing: .005em; }
+.cards { margin-top: 32px; flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.card { background: #131A2E; border: 2px solid #26304D; border-radius: 24px; padding: 28px 36px; display: flex; flex-direction: column; }
+h2 { margin: 0; font: 700 50px/1.1 "Space Grotesk", sans-serif; }
+blockquote { margin: 20px 0 0; padding-left: 24px; border-left: 4px solid #FF8A3D; font-size: 27px; line-height: 1.35; font-style: italic; color: #EEF2FB; }
+.who { margin: 12px 0 0 28px; color: #9AA6C4; font-size: 22px; }
+.outcome { margin-top: auto; padding-top: 20px; display: grid; grid-template-columns: 1fr 288px; column-gap: 24px; align-items: center; }
+.meme { grid-column: 2; grid-row: 1 / 3; display: block; width: 288px; height: 288px; border-radius: 16px; }
+.list { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font: 500 27px/1.2 "Space Grotesk", sans-serif; }
+.list li { display: flex; align-items: baseline; gap: 14px; }
+.list li::before { flex: none; width: 30px; text-align: center; font-weight: 700; }
+.no li::before { content: "✗"; color: #FF6B6B; }
+.yes li::before { content: "✓"; color: #2ECC71; }
+.result { grid-column: 1; margin: 0; padding-top: 20px; border-top: 2px solid #26304D; font: 700 34px/1.2 "Space Grotesk", sans-serif; }
+.result.bad b { color: #FF6B6B; } .result.good b { color: #2ECC71; }
+.result small { margin-left: 12px; color: #6A7693; font: 400 24px/1 "Inter", sans-serif; }
+.idea { margin: 36px 0 0; font: 600 34px/1.2 "Space Grotesk", sans-serif; }
+.idea b { color: #FF8A3D; font-weight: 600; }
+.src { margin: 14px 0 0; color: #6A7693; font: 400 17px/1.3 "JetBrains Mono", monospace; }
+
+/* Build steps. Step 0: only the question, larger, in the middle of the page.
+   Step 1: the question moves up and "Vibe coding" comes in. Step 2: "AI-assisted coding".
+   Step 3: the bottom line and the sources. */
+.q { transform-origin: left center; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
+body:not(.s1) .q { transform: translateY(260px); }
+.step { opacity: 0; transform: translateY(40px); transition: opacity .6s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
+body.s1 .step.a, body.s2 .step.b, body.s3 .step.c { opacity: 1; transform: none; }
+body.s1 .step.a { transition-delay: .25s; }
+@media (prefers-reduced-motion: reduce) { .q, .step { transition: none; } }
+</style>
+</head>
+<body>
+  <div class="top">FCS Innovation Academy</div>
+  <div class="q">
+    <p class="label">Before we start</p>
+    <h1>Vibe coding or AI-assisted development?</h1>
+  </div>
+  <div class="cards">
+    <div class="card step a">
+      <h2>Vibe coding</h2>
+      <blockquote>“There’s a new kind of coding I call ‘vibe coding’, where you fully give in to the vibes, embrace exponentials, and forget that the code even exists.”</blockquote>
+      <p class="who">Andrej Karpathy, who named it, February 2025</p>
+      <div class="outcome">
+        <ul class="list no">
+          <li>No harness</li><li>No code reviews</li>
+          <li>No planning</li><li>No rules</li>
+          <li>Poor requirements</li>
+        </ul>
+        <p class="result bad">= <b>Poor output</b><small>(or profit???)</small></p>
+        <img class="meme" src="meme-poor.png" alt="A developer gives a thumbs-up beside a flaming app. Shipped it. Never read it.">
+      </div>
+    </div>
+    <div class="card step b">
+      <h2>AI-assisted development</h2>
+      <blockquote>“…LLMs actively reward existing top tier software engineering practices”</blockquote>
+      <p class="who">Simon Willison, programmer and writer, October 2025</p>
+      <div class="outcome">
+        <ul class="list yes">
+          <li>A harness</li><li>Code reviews</li>
+          <li>Planning</li><li>Rules</li>
+          <li>Clear requirements</li>
+        </ul>
+        <p class="result good">= <b>Reliable output</b></p>
+        <img class="meme" src="meme-reliable.png" alt="A developer drinks coffee while a robot stamps a green check. Tests pass. Reviewed. Ship it.">
+      </div>
+    </div>
+  </div>
+  <p class="idea step c">Two questions: <b>How much do you plan ahead? How much attention do you pay to the code?</b></p>
+  <p class="src step c">Sources: Andrej Karpathy on X, Feb 2025 · Matt Pocock on X, Apr 2025 (“AI-assisted development”, the two questions) · simonwillison.net, “Vibe engineering”, Oct 2025</p>
+<script>
+// The slide has 4 steps, 0 to 3. The deck (index.html) sets the step with a message.
+// Opened on its own, the arrow keys and space step through it. ?all shows every step.
+const STEPS = 3;
+let step = 0;
+function show(n) {
+  step = Math.max(0, Math.min(STEPS, n));
+  for (let i = 1; i <= STEPS; i += 1) document.body.classList.toggle(`s${i}`, step >= i);
+}
+window.addEventListener('message', (e) => { if (e.data && typeof e.data.step === 'number') show(e.data.step); });
+if (window.top === window) {
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) show(step + 1);
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) show(step - 1);
+  });
+}
+if (new URLSearchParams(location.search).has('all')) {
+  document.querySelectorAll('.q, .step').forEach((el) => { el.style.transition = 'none'; });
+  show(STEPS);
+}
+</script>
+</body>
+</html>

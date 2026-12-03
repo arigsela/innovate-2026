@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tap Rush · Spirit Week Arcade</title>
+<style>
+  :root { --ink: #0B1020; --panel: #141B31; --line: #2A3556; --text: #F2F5FF; --soft: #9AA6C4; --hot: #FF4FA3; --gold: #FFD23F; --cool: #3DE0FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 0%, #1B2552, var(--ink) 60%); color: var(--text); font: 18px/1.45 system-ui, Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 12px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+  header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; }
+  h1 { margin: 0; font-size: 44px; letter-spacing: .02em; background: linear-gradient(90deg, var(--hot), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { margin: 0; color: var(--soft); }
+  .card { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 16px; }
+  h2 { margin: 0 0 10px; font-size: 16px; letter-spacing: .14em; color: var(--cool); }
+  .bar { display: flex; gap: 20px; align-items: center; margin-bottom: 12px; font-weight: 700; font-size: 22px; }
+  .bar span b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  #arena { position: relative; height: 380px; border-radius: 14px; background: #0A0F22; border: 2px dashed var(--line); overflow: hidden; }
+  #dot { position: absolute; width: 64px; height: 64px; border-radius: 50%; border: 0; cursor: pointer; background: radial-gradient(circle at 35% 30%, #fff, var(--hot) 55%); box-shadow: 0 0 26px var(--hot); display: none; }
+  #start { position: absolute; inset: 0; margin: auto; width: 230px; height: 70px; border-radius: 999px; border: 0; cursor: pointer; background: var(--gold); color: var(--ink); font: 800 24px system-ui, Arial, sans-serif; }
+  #save { display: none; margin-top: 12px; gap: 10px; align-items: end; }
+  label { display: grid; gap: 4px; font-size: 14px; color: var(--soft); }
+  input { font: inherit; padding: 9px 12px; border-radius: 10px; border: 2px solid var(--line); background: #0A0F22; color: var(--text); }
+  button.small { font: 700 16px system-ui, Arial, sans-serif; padding: 10px 16px; border-radius: 10px; border: 2px solid var(--line); background: #1B2540; color: var(--text); cursor: pointer; }
+  #msg { min-height: 1.4em; margin-top: 8px; color: var(--gold); }
+  ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  li { display: grid; grid-template-columns: 2em 1fr auto; gap: 8px; padding: 8px 12px; border-radius: 10px; background: #0A0F22; border: 1px solid var(--line); font-weight: 600; }
+  li:first-child { border-color: var(--gold); color: var(--gold); }
+  li .pts { font-variant-numeric: tabular-nums; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 0 20px 20px; display: flex; gap: 16px; align-items: center; color: var(--soft); font-size: 14px; }
+  footer button { margin-left: auto; background: none; border: 0; color: var(--soft); font: inherit; text-decoration: underline; cursor: pointer; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Tap Rush</h1><p>10 seconds. Tap the dot. Faster taps score more.</p></header>
+  <section class="card">
+    <h2>THE GAME</h2>
+    <div class="bar"><span>Score <b id="score">0</b></span><span>Time <b id="time">10.0</b></span></div>
+    <div id="arena"><button id="dot" aria-label="The dot. Tap it"></button><button id="start">Start ▶</button></div>
+    <form id="save">
+      <label>Your name <input id="name" maxlength="12" autocomplete="off"></label>
+      <button class="small" type="submit">Save my score</button>
+    </form>
+    <div id="msg" role="status"></div>
+  </section>
+  <section class="card">
+    <h2>TOP 10</h2>
+    <ol id="board"></ol>
+  </section>
+</main>
+<footer><span id="version"></span><button id="coach" type="button">Coach: reset the board</button></footer>
+<script src="game.js"></script>
+</body>
+</html>

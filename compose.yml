@@ -1,0 +1,58 @@
+# The apps of the session, each in its own container:
+#
+#   docker compose up -d --build        then open the addresses below
+#   docker compose down                 stops them. The login and the saved work stay
+#
+#   Tap Rush         http://127.0.0.1:4184   (the arcade app: the one we debug, fix and deploy)
+#   Tap Rush mission http://127.0.0.1:4185   (the canvas, walking through Tap Rush step by step)
+#   Prompt Canvas    http://127.0.0.1:4180   (the canvas, empty: type a prompt, watch a page build)
+#
+# The servers have no password. Keep "127.0.0.1:" in front of every port: without it, other
+# computers on the same network can reach the apps and spend your Claude login.
+#
+# The two canvases share one volume for /home/node, so one login covers them. Make the
+# volume and log in once:
+#   docker volume create prompt-canvas-home
+#   docker exec -it arcade-mission claude auth login
+#
+# The earlier labs and the SQL injection demo app are in legacy/compose.yml.
+name: innovate
+
+services:
+  # Tap Rush, the app of the session. It starts with a planted bug and a planted, made-up key.
+  # arcade/scripts/deploy.sh builds it again from arcade/app after a pull request is merged.
+  # The canvas reaches it by its name, http://arcade:8080, for the smoke test with Run ▶.
+  # The coach's key is not in the code: it comes from the file .env, which git ignores.
+  arcade:
+    container_name: arcade
+    image: arcade
+    build: { context: ., dockerfile: arcade/Dockerfile }
+    environment:
+      ARCADE_VERSION: ${ARCADE_VERSION:-first}
+      ARCADE_ADMIN_KEY: ${ARCADE_ADMIN_KEY:-}
+    ports: ["127.0.0.1:4184:8080"]
+    restart: unless-stopped
+
+  # The canvas as a walk through Tap Rush: it starts from the app's code, not empty.
+  mission:
+    container_name: arcade-mission
+    image: prompt-canvas
+    build: { context: ., dockerfile: prompt-canvas/Dockerfile }
+    environment: { LAB_SCENARIO: /app/arcade/lab, LAB_APP_URL: "http://127.0.0.1:4184" }
+    ports: ["127.0.0.1:4185:4179"]
+    volumes: ["home:/home/node"]
+    restart: unless-stopped
+
+  # The canvas with no scenario: an empty page and a prompt box.
+  canvas:
+    container_name: prompt-canvas
+    image: prompt-canvas
+    build: { context: ., dockerfile: prompt-canvas/Dockerfile }
+    ports: ["127.0.0.1:4180:4179"]
+    volumes: ["home:/home/node"]
+    restart: unless-stopped
+
+volumes:
+  home:
+    name: prompt-canvas-home
+    external: true

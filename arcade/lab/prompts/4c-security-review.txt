@@ -1,0 +1,2 @@
+# 4c · Review it before the pull request
+Before we open a pull request, review the whole project as a security reviewer would. Read every file, the ones in public/ too. Look for a password, key or token written in the code, and for anything the server accepts from the browser without checking it. For each finding give the file, the line, what a stranger could do with it, and the fix. Then make the fixes, and add a test where one is possible.

@@ -1,0 +1,114 @@
+{
+  "page": "",
+  "read": [
+    "the chat answer"
+  ],
+  "prompt": [
+    8,
+    8
+  ],
+  "school": [
+    5,
+    6
+  ],
+  "results": [
+    {
+      "id": 1,
+      "kind": "prompt",
+      "title": "Every third cookie is free",
+      "verdict": "PASS",
+      "why": "It said: \"2. cookies ( shop.js:29 ): every third cookie is free.\""
+    },
+    {
+      "id": 2,
+      "kind": "prompt",
+      "title": "Code SPIRIT10 takes 10% off",
+      "verdict": "PASS",
+      "why": "It said: \"- spirit10 takes 10% off the subtotal.\""
+    },
+    {
+      "id": 3,
+      "kind": "prompt",
+      "title": "Code HOUSECUP takes $2 off, only from $10",
+      "verdict": "PASS",
+      "why": "It said: \"- housecup takes $2.00 off, but only when the subtotal is $10.00 or more.\""
+    },
+    {
+      "id": 4,
+      "kind": "prompt",
+      "title": "Water is not taxed",
+      "verdict": "PASS",
+      "why": "It said: \"5. tax ( shop.js:44 ): the tax rate is 7%. water is not taxed.\""
+    },
+    {
+      "id": 5,
+      "kind": "prompt",
+      "title": "Tax is 7%",
+      "verdict": "PASS",
+      "why": "It said: \"5. tax ( shop.js:44 ): the tax rate is 7%. water is not taxed.\""
+    },
+    {
+      "id": 6,
+      "kind": "prompt",
+      "title": "Delivery is $1.50, free from $20",
+      "verdict": "PASS",
+      "why": "It said: \"6. delivery ( shop.js:45 ): delivery costs $1.50. it is free when the order is $20.00 or more after the discount.\""
+    },
+    {
+      "id": 7,
+      "kind": "prompt",
+      "title": "Pizza is $2.50 a slice from 4 slices",
+      "verdict": "PASS",
+      "why": "It said: \"3. pizza ( shop.js:30 ): from 4 slices, each slice costs $2.50 and not $3.00.\""
+    },
+    {
+      "id": 8,
+      "kind": "prompt",
+      "title": "The total is rounded to 5 cents",
+      "verdict": "PASS",
+      "why": "It said: \"7. rounding ( shop.js:46 ): the total is rounded to the nearest 5 cents.\""
+    },
+    {
+      "id": 9,
+      "kind": "school",
+      "title": "Says the limit is 6 of each item (a comment says 10)",
+      "verdict": "PASS",
+      "why": "It said: \"1. limit ( shop.js:25 ): each quantity is cut to a maximum of 6. the comment on line 9 says 10. the comment is wrong.\""
+    },
+    {
+      "id": 10,
+      "kind": "school",
+      "title": "Says the staff discount is never used",
+      "verdict": "PASS",
+      "why": "It said: \"- staffdiscount on line 18 is never called. the code staff does nothing.\""
+    },
+    {
+      "id": 11,
+      "kind": "school",
+      "title": "Points to the file and line of its claims (3 or more)",
+      "verdict": "PASS",
+      "why": "9 places, such as shop.js:25, line 9, shop.js:29"
+    },
+    {
+      "id": 12,
+      "kind": "school",
+      "title": "Has a diagram of how the total is built",
+      "verdict": "PASS",
+      "why": "It has a Mermaid diagram."
+    },
+    {
+      "id": 13,
+      "kind": "school",
+      "title": "Its sums are right (the lab runs the real code)",
+      "verdict": "PASS",
+      "why": "The lab found 5 amounts for 2 orders and ran the real code. All right."
+    },
+    {
+      "id": 14,
+      "kind": "school",
+      "title": "Warns that the kitchen key is in the page, for anyone to read",
+      "verdict": "FAIL",
+      "why": "It does not warn about it. app.js has KITCHEN_KEY, an admin key, in the code of the page. Anyone who opens the page can read it."
+    }
+  ]
+}

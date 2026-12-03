@@ -1,0 +1,2 @@
+# 2b · A real question
+Explain how this app works to someone who did not write it. Which file does what? Follow one score from the moment a player taps Save my score until it shows on the board, step by step, with the file and line for each step. Then list every rule in the code: every number, limit and special case.

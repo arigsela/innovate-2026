@@ -1,0 +1,8 @@
+{
+  "name": "prompt-lab-debug",
+  "private": true,
+  "description": "Prompt Lab with a debugging task: an invoice page with four planted bugs.",
+  "scripts": {
+    "start": "LAB_SCENARIO=. node ../prompt-lab/server.mjs"
+  }
+}

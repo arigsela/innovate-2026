@@ -1,0 +1,2 @@
+# 4b · Fix it and prove it
+Fix the root cause of the leaderboard bug with the smallest change. Add a test that fails without your fix and passes with it. Our old tests passed while the bug was live, so say why they missed it. Run the tests and tell me what they printed.

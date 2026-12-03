@@ -1,0 +1,6 @@
+# 2 · Some detail
+Everything a person can do with it does something
+Wrong input does not break it
+The dependencies are safe to use
+The code follows security best practices
+The code is ready for production

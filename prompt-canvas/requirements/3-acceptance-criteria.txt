@@ -1,0 +1,13 @@
+# 3 · Acceptance criteria
+Every input is named for the person: a label or aria-label on a page, a help text for a command-line argument
+Empty input and wrong input give a clear message, never a raw error trace, and change nothing else
+The code never calls alert(), confirm() or prompt()
+Text typed by a person is never put into a page with innerHTML, and never run as a command
+The code never uses eval(), exec() or new Function()
+Every dependency has an exact version: no ^ and no ~ in package.json, == in requirements.txt. A project with no dependencies passes
+A project with a package.json also has a package-lock.json
+Nothing is loaded from another website such as a CDN when it runs
+A web page has a Content-Security-Policy that does not allow 'unsafe-inline' scripts or 'unsafe-eval'. A project with no web page passes
+No debug output, such as console.log() or a leftover debug print, is in the code
+A web page has a title and a lang on the html tag. A project with no web page passes
+No password, token or API key is written in the code

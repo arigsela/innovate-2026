@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works</title>
+<style>
+  body { margin: 0; padding: 46px 28px 28px; font: 17px/1.5 Arial, Helvetica, sans-serif; background: #F6F7FB; color: #1B2333; }
+  h1 { margin: 0 0 6px; font-size: 30px; }
+  h2 { margin: 30px 0 10px; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; color: #4A5878; }
+  p.lead { margin: 0; font-size: 20px; }
+  code { font: 15px 'Courier New', monospace; background: #E8ECF6; padding: 1px 5px; border-radius: 5px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 26px 34px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .step { position: relative; flex: 1 1 150px; max-width: 230px; background: #fff; border: 2px solid #1B2333; border-radius: 12px; padding: 12px 14px; counter-increment: step; }
+  .step::before { content: counter(step); position: absolute; top: -13px; left: 12px; width: 26px; height: 26px; border-radius: 50%; background: #1B2333; color: #fff; font-weight: 700; text-align: center; line-height: 26px; font-size: 14px; }
+  .step:not(:last-child)::after { content: '→'; position: absolute; right: -28px; top: 50%; transform: translateY(-50%); font-size: 24px; font-weight: 700; color: #E8590C; }
+  .step b { display: block; margin-top: 4px; }
+  .step span { display: block; font-size: 14px; color: #4A5878; }
+  .step.last { background: #1B2333; color: #fff; }
+  .step.last span { color: #C9D2E6; }
+  .step.last code { background: #33405E; color: #fff; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #E1E6F0; vertical-align: top; }
+  th { background: #1B2333; color: #fff; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; }
+  .warn { background: #FFF1E6; border-left: 6px solid #E8590C; border-radius: 8px; padding: 10px 14px; margin: 8px 0; }
+  .work { background: #fff; border-radius: 12px; padding: 12px 16px; }
+  .work li { margin: 4px 0; }
+</style>
+</head>
+<body>
+  <h1><!-- the name of the page or project --></h1>
+  <p class="lead"><!-- In one sentence: what the code does. --></p>
+
+  <h2>How the result is built</h2>
+  <ol class="flow">
+    <!-- One .step for each step, in the order the code runs them. Mark the last one. -->
+    <li class="step"><b>Step name</b><span>what happens here, with the real number</span><code>file.js:10</code></li>
+    <li class="step last"><b>Result</b><span>what the person sees</span></li>
+  </ol>
+
+  <h2>Every rule</h2>
+  <table>
+    <tr><th>Rule</th><th>Real value</th><th>Where</th></tr>
+    <tr><td>What it does, in one sentence.</td><td>$1.50</td><td><code>file.js:12</code></td></tr>
+  </table>
+
+  <h2>Do not trust</h2>
+  <!-- One .warn for each secret anyone can read, each wrong comment, each piece of code that never runs, each misleading name. -->
+  <div class="warn"><b>What looks true.</b> What the code does, and where: <code>file.js:9</code></div>
+
+  <h2>One example by hand</h2>
+  <ol class="work">
+    <li>The input.</li>
+    <li>Each step with its numbers.</li>
+    <li>The result.</li>
+  </ol>
+
+  <h2>Check me</h2>
+  <ol class="work">
+    <li>Try this in the running program. You should see this.</li>
+  </ol>
+</body>
+</html>

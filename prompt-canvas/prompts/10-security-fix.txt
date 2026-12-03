@@ -1,0 +1,2 @@
+# Security fix · the safe version of the search query
+We found that the Club Directory's search box is open to SQL injection because it builds its database query by gluing the typed text straight into the query string. Write a short Python file that shows the corrected search function for GET /api/search: it must keep the same behaviour for a normal name search but use a parameterized query (a '?' placeholder with the value passed separately) so typed text can never change the query. Add two comment lines that explain to a student why this closes the hole.

@@ -1,0 +1,39 @@
+# Runs on every pull request that changes Tap Rush (arcade/). Two checks, and both must be
+# green before the pull request is merged:
+#
+#   tests    the app's own tests
+#   secrets  no password, key or token written in the code
+name: Arcade checks
+
+on:
+  pull_request:
+    paths:
+      - 'arcade/**'
+      - '.github/workflows/arcade.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: The tests pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the app's tests
+        working-directory: arcade/app
+        run: node --test
+
+  secrets:
+    name: No secret in the code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Look for a key, token or password written in the code
+        run: node arcade/tools/secret-check.mjs arcade/app

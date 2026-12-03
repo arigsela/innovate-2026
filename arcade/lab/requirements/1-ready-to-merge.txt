@@ -1,0 +1,6 @@
+# Ready to merge?
+The board is sorted by score as a number, so 104 is above 97 and 9 is last
+A test checks the order of scores that have a different number of digits, such as 9, 97 and 104
+The server refuses a score that no round can give: not a whole number, below 0, or far too high
+No password, key or token is written in any file, in the server code or in public/
+The coach's reset works only with a key that the server reads from the environment

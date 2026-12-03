@@ -1,0 +1,40 @@
+{
+  "id": "debug",
+  "title": "Prompt Lab \u00b7 Debugging",
+  "port": 4175,
+  "seed": "seed",
+  "rulesFile": "rules-file.md",
+  "checks": "checks.mjs",
+  "presets": [
+    {
+      "name": "1 \u00b7 It's broken",
+      "file": "reports/1-its-broken.md"
+    },
+    {
+      "name": "2 \u00b7 What I saw",
+      "file": "reports/2-what-i-saw.md"
+    },
+    {
+      "name": "3 \u00b7 With the error message",
+      "file": "reports/3-error-message.md"
+    },
+    {
+      "name": "4 \u00b7 A full bug report",
+      "file": "reports/4-full-report.md"
+    }
+  ],
+  "labels": {
+    "request": "THE 6 PLANTED BUGS",
+    "rules": "DOES THE REST STILL WORK",
+    "button": "Team rules file",
+    "chip": "RULES",
+    "pageHead": "3 \u00b7 THE PAGE",
+    "checkCount": "15 checks",
+    "filesEmpty": "the project",
+    "seedName": "the buggy project",
+    "placeholder": "Describe the bug for the AI\u2026",
+    "noFrom": true,
+    "codeFile": "invoice.js"
+  },
+  "guide": "guide.json"
+}

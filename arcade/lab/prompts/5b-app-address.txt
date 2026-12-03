@@ -1,0 +1,3 @@
+# 5b · The arguments for Run ▶ (the live app, the old key)
+@copy
+http://arcade:8080 coach-reset-2026

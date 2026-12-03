@@ -1,0 +1,8 @@
+Mia,104
+Leo,97
+Zoe,88
+Sam,112
+Ivy,76
+Max,9
+Kai,65
+Noa,101

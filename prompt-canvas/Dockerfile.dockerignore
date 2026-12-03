@@ -1,0 +1,11 @@
+*
+!assets/fonts
+!prompt-canvas/package.json
+!prompt-canvas/server.mjs
+!prompt-canvas/check-prompt.md
+!prompt-canvas/public
+!prompt-canvas/requirements
+!prompt-canvas/prompts
+!prompt-canvas/harness.md
+!arcade/seed
+!arcade/lab

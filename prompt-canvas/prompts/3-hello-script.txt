@@ -1,0 +1,2 @@
+# Hello world · a script
+make a script that says hello world

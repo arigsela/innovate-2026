@@ -1,0 +1,70 @@
+{
+  "button": "What to fix",
+  "intro": "Six hidden bugs. Click one:",
+  "items": [
+    {
+      "name": "Bug 1 \u00b7 Remove",
+      "try": "Click Add item, then click Remove on the second row.",
+      "see": "Nothing happens. The browser console shows: Uncaught ReferenceError: item is not defined, at removeItem (app.js:45).",
+      "should": "The row goes away.",
+      "highlight": [
+        "#add",
+        ".remove"
+      ]
+    },
+    {
+      "name": "Bug 2 \u00b7 One cent",
+      "try": "One row: quantity 1, unit price 6.00.",
+      "see": "Tax $0.49.",
+      "should": "Tax $0.50. 8.25% of $6.00 is 49.5 cents, and half a cent rounds up.",
+      "highlight": [
+        ".qty",
+        ".price",
+        "#tax"
+      ]
+    },
+    {
+      "name": "Bug 3 \u00b7 The next customer",
+      "try": "Type 10 in Discount %. Click New invoice. Enter one row at 100.00.",
+      "see": "Discount $10.00. The box still says 10.",
+      "should": "Discount $0.00. A new invoice starts with no discount.",
+      "highlight": [
+        "#discount",
+        "#new",
+        "#discount-amount"
+      ]
+    },
+    {
+      "name": "Bug 4 \u00b7 Tax on what?",
+      "try": "One row at 200.00. Type 10 in Discount %.",
+      "see": "Tax $16.50, which is 8.25% of $200.00.",
+      "should": "Tax $14.85. The shop charges tax after the discount: 8.25% of $180.00.",
+      "highlight": [
+        ".price",
+        "#discount",
+        "#tax"
+      ]
+    },
+    {
+      "name": "Bug 5 \u00b7 Too generous",
+      "try": "One row at 100.00. Type 25 in Discount %.",
+      "see": "Discount $25.00.",
+      "should": "A message, and no discount. The shop's limit is 20%. Nothing in the code says so.",
+      "highlight": [
+        ".price",
+        "#discount",
+        "#discount-amount"
+      ]
+    },
+    {
+      "name": "Bug 6 \u00b7 Ask the manager",
+      "try": "One row at 600.00.",
+      "see": "No message.",
+      "should": "The words Manager approval needed. The shop's rule is any total over $500.00. The code says $1,000.00.",
+      "highlight": [
+        ".price",
+        "#total"
+      ]
+    }
+  ]
+}

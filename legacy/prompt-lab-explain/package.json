@@ -1,0 +1,8 @@
+{
+  "name": "prompt-lab-explain",
+  "private": true,
+  "description": "Prompt Lab with an explaining task: the AI explains a page nobody in the room wrote.",
+  "scripts": {
+    "start": "LAB_SCENARIO=. node ../prompt-lab/server.mjs"
+  }
+}

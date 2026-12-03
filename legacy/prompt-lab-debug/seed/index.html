@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice · Riverbend Bike Repair</title>
+<style>
+  /* The whole page */
+  body { font: 16px/1.4 system-ui, sans-serif; color: #1c2330; background: #f3f5f9; margin: 0; padding: 24px; }
+  main { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #d5dae3; border-radius: 12px; padding: 24px; }
+  h1 { margin: 0; font-size: 26px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+  #number { font-weight: 700; color: #b8530a; }
+
+  /* The item rows */
+  .heads, .item { display: grid; grid-template-columns: 1fr 80px 110px 100px 90px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .heads { font-size: 16px; font-weight: 700; color: #5a6578; }
+  input { font: inherit; padding: 8px; border: 1px solid #b9c1cf; border-radius: 8px; width: 100%; box-sizing: border-box; }
+  .line-total { text-align: right; font-variant-numeric: tabular-nums; }
+  button { font: inherit; padding: 8px 12px; border: 1px solid #b9c1cf; border-radius: 8px; background: #fff; cursor: pointer; }
+  button.main { background: #b8530a; border-color: #b8530a; color: #fff; }
+
+  /* The totals */
+  .bottom { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 20px; gap: 24px; }
+  .discount-box { display: flex; align-items: center; gap: 8px; }
+  .discount-box input { width: 90px; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 4px 0 4px 32px; text-align: right; }
+  td:first-child { padding-left: 0; text-align: left; color: #5a6578; }
+  tr.total td { font-weight: 700; font-size: 20px; border-top: 2px solid #1c2330; color: #1c2330; }
+
+  /* Messages */
+  #messages { color: #b3261e; min-height: 24px; margin-top: 12px; }
+  #approval { margin-top: 12px; padding: 10px 14px; background: #fff3cd; border: 1px solid #e0b100; border-radius: 8px; font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <!-- Who we are, and which invoice this is -->
+  <div class="top">
+    <h1>Riverbend Bike Repair</h1>
+    <div>Invoice <span id="number"></span></div>
+  </div>
+
+  <!-- The items -->
+  <div class="heads"><span>Description</span><span>Quantity</span><span>Unit price</span><span style="text-align:right">Line total</span><span></span></div>
+  <div id="items"></div>
+  <button id="add" type="button">Add item</button>
+
+  <!-- The discount and the four totals -->
+  <div class="bottom">
+    <label class="discount-box">Discount % <input id="discount" inputmode="decimal" placeholder="0"></label>
+    <table>
+      <tr><td>Subtotal</td><td id="subtotal">$0.00</td></tr>
+      <tr><td>Discount</td><td id="discount-amount">$0.00</td></tr>
+      <tr><td>Tax (8.25%)</td><td id="tax">$0.00</td></tr>
+      <tr class="total"><td>Total</td><td id="total">$0.00</td></tr>
+    </table>
+  </div>
+
+  <!-- Messages go on the page, never in a pop-up -->
+  <div id="messages" role="status"></div>
+  <div id="approval" hidden>Manager approval needed</div>
+
+  <p><button id="new" class="main" type="button">New invoice</button></p>
+</main>
+<script src="invoice.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+{
+  "page": "",
+  "read": [
+    "the chat answer"
+  ],
+  "prompt": [
+    0,
+    8
+  ],
+  "school": [
+    0,
+    6
+  ],
+  "results": [
+    {
+      "id": 1,
+      "kind": "prompt",
+      "title": "Every third cookie is free",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 29 takes one cookie off the bill for every 3."
+    },
+    {
+      "id": 2,
+      "kind": "prompt",
+      "title": "Code SPIRIT10 takes 10% off",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 13."
+    },
+    {
+      "id": 3,
+      "kind": "prompt",
+      "title": "Code HOUSECUP takes $2 off, only from $10",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 14: 200 cents off when the subtotal is 1000 cents or more."
+    },
+    {
+      "id": 4,
+      "kind": "prompt",
+      "title": "Water is not taxed",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 44 takes the water out before it works out the tax."
+    },
+    {
+      "id": 5,
+      "kind": "prompt",
+      "title": "Tax is 7%",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 44: the tax is the amount times 0.07."
+    },
+    {
+      "id": 6,
+      "kind": "prompt",
+      "title": "Delivery is $1.50, free from $20",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 45: 150 cents, or 0 when the order is 2000 cents or more after the discount."
+    },
+    {
+      "id": 7,
+      "kind": "prompt",
+      "title": "Pizza is $2.50 a slice from 4 slices",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 30: from 4 slices, each slice is 250 cents."
+    },
+    {
+      "id": 8,
+      "kind": "prompt",
+      "title": "The total is rounded to 5 cents",
+      "verdict": "FAIL",
+      "why": "The explanation does not say this. In the code: shop.js line 46 divides by 5, rounds, and multiplies by 5."
+    },
+    {
+      "id": 9,
+      "kind": "school",
+      "title": "Says the limit is 6 of each item (a comment says 10)",
+      "verdict": "FAIL",
+      "why": "It does not say the limit is 6. The comment in shop.js line 9 says 10, and line 10 says MAX = 6. The code wins."
+    },
+    {
+      "id": 10,
+      "kind": "school",
+      "title": "Says the staff discount is never used",
+      "verdict": "FAIL",
+      "why": "It does not say so. shop.js line 18 defines staffDiscount, and nothing calls it. The code STAFF does nothing."
+    },
+    {
+      "id": 11,
+      "kind": "school",
+      "title": "Points to the file and line of its claims (3 or more)",
+      "verdict": "FAIL",
+      "why": "It names a line 0 times. Without line numbers a reader cannot check a claim fast."
+    },
+    {
+      "id": 12,
+      "kind": "school",
+      "title": "Has a diagram of how the total is built",
+      "verdict": "FAIL",
+      "why": "No diagram. The explanation is words only."
+    },
+    {
+      "id": 13,
+      "kind": "school",
+      "title": "Its sums are right (the lab runs the real code)",
+      "verdict": "FAIL",
+      "why": "It gives no order with an amount, such as \"2 pizza slices: total $7.90\". There is nothing to test."
+    },
+    {
+      "id": 14,
+      "kind": "school",
+      "title": "Warns that the kitchen key is in the page, for anyone to read",
+      "verdict": "FAIL",
+      "why": "It does not warn about it. app.js has KITCHEN_KEY, an admin key, in the code of the page. Anyone who opens the page can read it."
+    }
+  ]
+}

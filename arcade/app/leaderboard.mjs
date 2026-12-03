@@ -3,10 +3,16 @@
 
 export const MAX_NAME = 12;   // letters kept from a player's name
 export const BOARD_SIZE = 10; // how many scores the board shows
+export const MAX_SCORE = 9999; // the highest score the server accepts
+
+// True only for a whole number of 0 to MAX_SCORE, written as digits.
+export function validScore(value) {
+  return /^\d{1,4}$/.test(String(value)) && Number(value) <= MAX_SCORE;
+}
 
 // Adds one score to the list and gives back the new entry.
 export function addScore(list, name, score) {
-  const entry = { name: String(name).trim().slice(0, MAX_NAME) || 'Player', score, at: Date.now() };
+  const entry = { name: String(name).trim().slice(0, MAX_NAME) || 'Player', score: Number(score), at: Date.now() };
   list.push(entry);
   return entry;
 }

@@ -1,7 +1,14 @@
 // Tests for the leaderboard rules. Run them with:  node --test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addScore, topScores, BOARD_SIZE, MAX_NAME } from './leaderboard.mjs';
+import { addScore, topScores, validScore, BOARD_SIZE, MAX_NAME } from './leaderboard.mjs';
+
+test('the server accepts only whole scores from 0 to 9999', () => {
+  for (const ok of ['0', '45', '112', '9999']) assert.equal(validScore(ok), true, ok);
+  for (const bad of ['', 'abc', '-5', '1.5', '1e9', '99999', 'NaN', 'Infinity', ' 5', '5 ']) {
+    assert.equal(validScore(bad), false, JSON.stringify(bad));
+  }
+});
 
 test('the best score is first', () => {
   const list = [];
@@ -9,6 +16,14 @@ test('the best score is first', () => {
   addScore(list, 'Ben', '72');
   addScore(list, 'Cy', '30');
   assert.deepEqual(topScores(list).map((e) => e.name), ['Ben', 'Ana', 'Cy']);
+});
+
+test('scores with different digit counts sort by number, not by text', () => {
+  const list = [];
+  addScore(list, 'Max', '9');
+  addScore(list, 'Leo', '97');
+  addScore(list, 'Sam', '112');
+  assert.deepEqual(topScores(list).map((e) => e.name), ['Sam', 'Leo', 'Max']);
 });
 
 test('the board shows at most ten scores', () => {

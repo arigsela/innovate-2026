@@ -78,7 +78,8 @@ try {
   }
   run('git', ['add', '--', APP], tree);
   run('git', ['commit', '-m', TITLE], tree);
-  run('git', ['push', '-u', 'origin', branch], tree);
+  // The push uses the account gh is logged in as, checked above. The keychain may hold another one.
+  run('git', ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential', 'push', '-u', 'origin', branch], tree);
   const body = ['The fix from the workshop canvas.', '', 'Files:', ...list.map(([status, f]) => `- ${status.trim()}: \`${APP}/${f}\``), '',
     'The workflow **Arcade checks** runs the tests and looks for a secret written in the code. Merge when both are green.'].join('\n');
   url = run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', TITLE, '--body', body], tree);

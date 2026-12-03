@@ -11,6 +11,14 @@ test('the best score is first', () => {
   assert.deepEqual(topScores(list).map((e) => e.name), ['Ben', 'Ana', 'Cy']);
 });
 
+test('scores with different digit counts are ranked by number, not text', () => {
+  const list = [];
+  addScore(list, 'Max', '9');
+  addScore(list, 'Leo', '97');
+  addScore(list, 'Sam', '112');
+  assert.deepEqual(topScores(list).map((e) => e.name), ['Sam', 'Leo', 'Max']);
+});
+
 test('the board shows at most ten scores', () => {
   const list = [];
   for (let i = 0; i < 15; i++) addScore(list, `P${i}`, String(20 + i));

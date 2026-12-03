@@ -6,6 +6,8 @@
 // It reads every text file in the folders it is given. A line is a finding when a name such
 // as key, token, secret or password is given a value in quotes of six characters or more.
 // A value read from the environment (process.env) is fine: it is not in the code.
+// In a test file (*.test.mjs) one more thing is fine: a value that says it is wrong, such as
+// 'wrong-key' or 'not-the-key', because a test must try a key that does not work.
 // It is a small check for a class, not a full scanner. It exits with code 1 on a finding.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +16,8 @@ const NAME = /(key|token|secret|password|passwd|pwd)/i;
 // name = 'value'   name: "value"   'x-name': `value`
 const GIVEN = /([\w$'"-]*(?:key|token|secret|password|passwd|pwd)[\w$'"-]*)\s*[:=]\s*(['"`])([^'"`\n]{6,})\2/i;
 const SKIP = new Set(['node_modules', '.git']);
+// Values a test may write: they name themselves as not the real thing.
+const WRONG_ON_PURPOSE = /^(wrong|not|bad|invalid|incorrect|fake|nope|no-)/i;
 
 function filesIn(dir) {
   let out = [];
@@ -36,6 +40,7 @@ for (const root of roots) {
     text.split('\n').forEach((line, i) => {
       const m = NAME.test(line) ? GIVEN.exec(line) : null;
       if (!m) return;
+      if (/\.test\.m?js$/.test(file) && WRONG_ON_PURPOSE.test(m[3])) return;
       found += 1;
       // The value is not printed in full: a log is one more place a secret can leak from.
       console.log(`FOUND  ${file}:${i + 1}  ${m[1].replace(/['"]/g, '')} is given a value in the code: "${m[3].slice(0, 3)}…" (${m[3].length} characters)`);

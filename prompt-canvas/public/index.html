@@ -97,6 +97,26 @@ main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); ga
 #filetext .dl.add { color: var(--good); background: rgba(46, 204, 113, .1); }
 #filetext .dl.del { color: var(--bad); background: rgba(255, 90, 90, .1); }
 #filetext .dn { display: block; margin: 1.1em; color: var(--soft); font: 400 1.1em 'Inter', Arial, sans-serif; white-space: normal; }
+/* === THE PULL REQUEST TAB: open it, watch the checks, merge, deploy === */
+#ship { position: absolute; inset: 0; display: none; overflow: auto; background: #0E1426; padding: 1.2em 1.4em; }
+#view.ship #ship { display: block; }
+#view.ship iframe, #view.ship #hint, #view.ship #filetext { display: none; }
+#ship .row { display: grid; grid-template-columns: 2.6em 1fr auto; gap: .2em 1em; align-items: center; padding: .9em 1em; margin-bottom: .8em; border: 2px solid var(--line); border-radius: .9em; background: var(--panel); }
+#ship .row.done { border-color: #2E7F52; } #ship .row.bad { border-color: #A84444; } #ship .row.now { border-color: var(--accent); }
+#ship .num { grid-row: span 2; font: 700 calc(var(--u) * 2.4) / 1 'Space Grotesk', Arial, sans-serif; color: var(--soft); }
+#ship .row.done .num { color: var(--good); } #ship .row.bad .num { color: var(--bad); } #ship .row.now .num { color: var(--accent); }
+#ship h3 { font: 700 calc(var(--u) * 1.7) 'Space Grotesk', Arial, sans-serif; }
+#ship .what { grid-column: 2; color: var(--soft); font-size: calc(var(--u) * 1.25); overflow-wrap: anywhere; }
+#ship .what a { color: var(--accent); }
+#ship .go { grid-row: span 2; padding: .55em 1.3em; border-radius: 999px; border: 2px solid var(--accent); background: var(--accent); color: var(--ink); font: 700 calc(var(--u) * 1.4) 'Space Grotesk', Arial, sans-serif; white-space: nowrap; }
+#ship .go[disabled] { opacity: .35; cursor: default; background: #1B2540; color: var(--text); border-color: var(--line); }
+#ship .checks { grid-column: 2 / -1; list-style: none; display: grid; gap: .25em; margin-top: .4em; font: 600 calc(var(--u) * 1.35) 'Space Grotesk', Arial, sans-serif; }
+#ship .checks li::before { content: '…'; display: inline-block; width: 1.4em; color: var(--soft); font-weight: 700; }
+#ship .checks li.pass::before { content: '✓'; color: var(--good); } #ship .checks li.fail::before { content: '✗'; color: var(--bad); }
+#ship .checks li.fail { color: var(--bad); } #ship .checks li a { color: var(--soft); font-weight: 400; margin-left: .6em; }
+#ship .err { color: var(--bad); margin: 0 0 .8em; font-weight: 600; }
+#ship pre { margin-top: .4em; padding: .8em 1em; border-radius: .8em; background: #070B16; border: 2px solid var(--line); color: #C9F2D6; font: 400 calc(var(--u) * 1.15) / 1.45 'JetBrains Mono', 'Courier New', monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow: auto; }
+#ship pre:empty { display: none; }
 #tabs button.sp { font: 600 calc(var(--u) * 1.1) 'Space Grotesk', Arial, sans-serif; }
 #runargs { margin-left: auto; flex: 0 1 26em; min-width: 9em; padding: .3em .7em; border-radius: .6em; border: 2px solid var(--line); background: #0E1426; color: var(--text); font: 400 calc(var(--u) * 1.05) 'JetBrains Mono', 'Courier New', monospace; }
 #runargs:focus { outline: none; border-color: var(--accent); }
@@ -194,6 +214,7 @@ main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); ga
           <div id="hint">Type a prompt on the left.<br>The page builds here while the AI writes it.</div>
           <iframe id="frame" title="The page"></iframe>
           <pre id="filetext"></pre>
+          <div id="ship"></div>
           <div id="runout"><div class="top"><span id="runhead"></span><button id="runclose" title="Hide the output">×</button></div><pre id="runtext"></pre></div>
         </div>
         <div id="reqs" hidden>
@@ -346,9 +367,10 @@ function drawTabs() {
   const typed = document.activeElement && document.activeElement.id === 'runargs';
   const names = tab !== 'page' && !list.includes(tab) ? [...list, tab] : list;
   const app = scenario && scenario.appUrl ? `<button class="sp${tab === ATAB ? ' on' : ''}" data-tab="${ATAB}" title="The app as it runs now. A change shows here only after it is deployed. Click again to load it again">${esc(scenario.appName)}</button>` : '';
+  const ship = scenario && scenario.shipUrl ? `<button class="sp${tab === STAB ? ' on' : ''}" data-tab="${STAB}" title="Open the pull request, watch its checks, merge it and deploy">Pull request</button>` : '';
   const changes = scenario && scenario.seeded ? `<button class="sp${tab === CTAB ? ' on' : ''}" data-tab="${CTAB}" title="The lines the AI changed in the app. This is what a pull request shows">Changes</button>` : '';
   $('tabs').hidden = !names.length && !app;
-  $('tabs').innerHTML = app + (viewPage() || draft || !app ? `<button class="pg${tab === 'page' ? ' on' : ''}" data-tab="page">Page</button>` : '') + changes + names.filter((f) => f !== ATAB && f !== CTAB).map((f) => `<button class="${tab === f ? 'on' : ''}" data-tab="${esc(f)}">${f === HTAB ? 'Harness' : esc(f)}</button>`).join('')
+  $('tabs').innerHTML = app + (viewPage() || draft || !app ? `<button class="pg${tab === 'page' ? ' on' : ''}" data-tab="page">Page</button>` : '') + changes + ship + names.filter((f) => !SPECIAL.includes(f) || f === HTAB).map((f) => `<button class="${tab === f ? 'on' : ''}" data-tab="${esc(f)}">${f === HTAB ? 'Harness' : esc(f)}</button>`).join('')
  + (canRun() ? `<input id="runargs" placeholder="arguments, such as grades.csv --out cards" title="Words to put after the file name when it runs. Press Enter to run." value="${esc(runArgs.get(tab) || '')}">` : '')
     + (canRun() ? `<button class="run" data-run="1" title="Runs this file on the lab's computer and shows what it prints"${runBusy || (busy && show === 'live') ? ' disabled' : ''}>${runBusy ? 'Running…' : 'Run ▶'}</button>` : '');
   // The row was drawn again. Someone typing arguments keeps the cursor.
@@ -386,7 +408,50 @@ async function runNow() {
 $('runclose').onclick = () => { runs.delete(runKey()); drawRun(); };
 // The harness tab is not a file in the project. It lists what Harness: on adds to a prompt.
 // So are the running app and the list of changes, in a scenario.
-const HTAB = ':harness:', ATAB = ':app:', CTAB = ':changes:', SPECIAL = [HTAB, ATAB, CTAB];
+const HTAB = ':harness:', ATAB = ':app:', CTAB = ':changes:', STAB = ':ship:', SPECIAL = [HTAB, ATAB, CTAB, STAB];
+/* === THE PULL REQUEST TAB ===
+   The canvas cannot push to GitHub: its container has no login, so the AI cannot either. These
+   buttons call the bridge, a small server on the presenter's own computer. The token for it
+   comes once in the address (#bridge=...) and is kept in this browser. */
+{ const m = /[#&]bridge=([0-9a-f]{20,})/.exec(location.hash); if (m) { localStorage.setItem('canvas-bridge', m[1]); history.replaceState(null, '', location.pathname); } }
+let ship = null, shipErr = '', shipTimer = 0;
+async function shipCall(path, method) {
+  const res = await fetch(scenario.shipUrl + path, { method: method || 'GET', headers: { 'x-bridge-token': localStorage.getItem('canvas-bridge') || '' } }).catch(() => null);
+  if (!res) { shipErr = 'The bridge is not running. Start it on this computer:  arcade/scripts/start.sh'; return null; }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) { shipErr = out.error || 'That did not work.'; return null; }
+  shipErr = ''; return out;
+}
+async function shipRefresh() { const s = await shipCall('/status'); if (s) ship = s; if (tab === STAB) drawShip(); }
+async function shipDo(what) { const ok = await shipCall(`/${what}`, 'POST'); if (ok) await shipRefresh(); else drawShip(); }
+function drawShip() {
+  const s = ship || {}, pr = s.pr, checks = s.checks || [], busy = s.busy || '';
+  const changed = [...turns.values()].some((t) => t.status !== 'running');
+  const allPass = checks.length > 0 && checks.every((c) => c.state === 'pass' || c.state === 'skipping');
+  const anyFail = checks.some((c) => c.state === 'fail' || c.state === 'cancel');
+  const row = (n, cls, title, what, button, extra) => `<div class="row ${cls}"><span class="num">${n}</span><h3>${title}</h3>${button || '<span></span>'}<div class="what">${what}</div>${extra || ''}</div>`;
+  const btn = (what, label, on) => `<button class="go" data-ship="${what}"${on && !busy ? '' : ' disabled'}>${busy === what ? 'Working…' : label}</button>`;
+  const open = pr && !s.merged;
+  const live = s.live ? `Running now: version <b>${esc(s.live.version)}</b>, up ${s.live.upSeconds} s.` : 'The app does not answer.';
+  $('ship').innerHTML = (shipErr ? `<p class="err">${esc(shipErr)}</p>` : '')
+    + row(1, pr ? 'done' : busy === 'pr' ? 'now' : '', 'Open the pull request',
+      pr ? `<a href="${esc(pr.url)}" target="_blank">${esc(pr.url)}</a>${pr.title ? `<br>${esc(pr.title)}` : ''}` : s.dry ? 'Dry run: it only lists what would change.' : 'Sends the files on the canvas to a new branch on GitHub and asks to merge them. Nothing is live yet.',
+      btn('pr', s.dry ? 'Show what would change ▶' : 'Open pull request ▶', !open && changed))
+    + row(2, !pr ? '' : allPass ? 'done' : anyFail ? 'bad' : open ? 'now' : 'done', 'The checks',
+      !pr ? 'GitHub runs them on every pull request: the tests, no secret in the code, then the triage agent.' : !checks.length ? (s.merged ? 'Merged.' : 'Waiting for GitHub to start them…') : allPass ? 'All green.' : anyFail ? 'A check failed. Open it, read the line it names, fix it on the canvas, and open a new pull request.' : 'Running…',
+      '', checks.length ? `<ul class="checks">${checks.map((c) => `<li class="${esc(c.state)}">${esc(c.name)}${c.link ? `<a href="${esc(c.link)}" target="_blank">open ↗</a>` : ''}</li>`).join('')}</ul>` : '')
+    + row(3, s.merged ? 'done' : busy === 'merge' || (open && s.triage === 'human') ? 'now' : '', 'Merge',
+      s.merged ? `${s.triage === 'auto' ? '<b>The triage agent merged it.</b> The rules passed and the AI reviewer judged the risk as low. ' : 'Merged into main. '}The code is in the repo. It is still not live.`
+        : s.triage === 'human' ? `<b>The triage agent left this one for a person.</b> Its comment on the pull request says why. Read it, then decide.`
+          : 'After the checks, a triage agent decides: merge it by itself, or leave it for a person. The button works when every check is green.',
+      btn('merge', 'Merge ▶', open && allPass && !s.dry))
+    + row(4, s.deploy && s.deploy.ok ? 'done' : s.deploy ? 'bad' : busy === 'deploy' ? 'now' : '', 'Deploy', `${s.deploy && s.deploy.ok ? `Deployed version <b>${esc(s.deploy.version)}</b>. ` : ''}${live} Click <b>Live app</b> to see it.`, btn('deploy', 'Deploy ▶', Boolean(s.merged) && !s.dry))
+    + `<pre>${esc(s.error ? `${s.error}\n\n` : '')}${esc(s.log || '')}</pre>`;
+  const log = $('ship').querySelector('pre'); if (log) log.scrollTop = log.scrollHeight;
+}
+$('ship').addEventListener('click', (e) => { const b = e.target.closest('button[data-ship]'); if (b && !b.disabled) shipDo(b.dataset.ship); });
+// While the tab is on screen, the page asks the bridge every three seconds.
+setInterval(() => { if (tab === STAB && scenario && scenario.shipUrl) shipRefresh(); }, 3000);
 // The lines this version changed, file by file: red was taken away, green was added.
 async function loadChanges() {
   const from = show;
@@ -428,7 +493,8 @@ const showFileSoon = () => { if (!fileTimer) fileTimer = setTimeout(() => { file
 function drawCanvas(load) {
   const frame = $('frame'), view = $('view'), badge = $('badge');
   drawVersions(); drawTabs();
-  view.classList.toggle('file', tab !== 'page' && tab !== ATAB); drawRun();
+  view.classList.toggle('file', tab !== 'page' && tab !== ATAB && tab !== STAB); view.classList.toggle('ship', tab === STAB); drawRun();
+  if (tab === STAB) { view.classList.remove('empty'); badge.textContent = ''; badge.className = ''; $('open').hidden = true; drawShip(); if (load) shipRefresh(); return; }
   if (tab === ATAB) {
     // The app that is running, not the project on the canvas.
     view.classList.remove('empty');

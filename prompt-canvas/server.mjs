@@ -285,7 +285,10 @@ function projectDiff(before, after) {
   }
   return diff;
 }
-const SCENARIO = !SCEN ? null : { title: String(SCEN.title || 'Prompt Canvas'), appUrl: APP_URL, appName: String(SCEN.appName || 'Live app'), seeded: Boolean(SEED),
+// The bridge runs on the presenter's computer, outside the container. The page calls it for
+// the Pull request tab. This server never does: it has no token for it.
+const SHIP_URL = (process.env.LAB_SHIP_URL || (SCEN && SCEN.shipUrl) || '').replace(/\/$/, '');
+const SCENARIO = !SCEN ? null : { title: String(SCEN.title || 'Prompt Canvas'), appUrl: APP_URL, shipUrl: SHIP_URL, appName: String(SCEN.appName || 'Live app'), seeded: Boolean(SEED),
   steps: (Array.isArray(SCEN.steps) ? SCEN.steps : []).map((x, i) => ({ n: Number(x.n) || i + 1, name: String(x.name || ''), about: String(x.about || ''), part: String(x.part || '') })) };
 const publicTurn = (t) => ({ build: t.build, n: t.n, prompt: t.prompt, say: t.say, steps: t.steps, status: t.status, seconds: t.seconds, startedAt: t.startedAt, cost: t.cost, tokens: t.tokens, error: t.error, files: t.files, page: t.page, harness: t.harness });
 const state = () => ({ scenario: SCENARIO, k: canvas.k, check: canvas.check, checkModel: CHECK_MODEL, presets: PRESETS, prompts: PROMPTS, harness: HARNESS_PARTS, run: RUN_TYPES, busy: Boolean(canvas.child || canvas.building), turns: canvas.turns.map(publicTurn), files: listFiles(canvas.live), page: pageOf(listFiles(canvas.live), canvas.page) });
@@ -365,6 +368,7 @@ function startTurn(prompt, harness) {
           const call = calls.get(r.tool_use_id) || { name: '', file: '' };
           if (r.is_error) { step(call.name === 'Bash' ? 'A command was refused or failed' : `${call.name || 'A tool'} did not work${call.file ? ` on ${call.file}` : ''}`); continue; }
           if (call.name === 'Write' || call.name === 'Edit') {
+            turn.changed = true;
             if (isPage(call.file)) c.page = call.file;
             const files = listFiles(c.live);
             send({ type: 'files', k: c.k, n, file: call.file, files, page: pageOf(files, c.page) });
@@ -600,7 +604,10 @@ const server = http.createServer(async (req, res) => {
     // that the app had and the AI deleted is listed in "deleted".
     if (req.method === 'GET' && p === '/api/project' && SEED) {
       if (canvas.child || canvas.building) return json(res, 409, { error: 'The AI is still working. Wait for it to finish.' });
-      const out = { files: {}, deleted: projectFiles(SEED).filter((f) => !fs.existsSync(path.join(canvas.live, f))), skipped: [] };
+      // Was the harness on for every prompt that changed a file? The pull request says so.
+      const changing = canvas.turns.filter((t) => t.changed);
+      const out = { files: {}, deleted: projectFiles(SEED).filter((f) => !fs.existsSync(path.join(canvas.live, f))), skipped: [],
+        harness: { on: changing.filter((t) => t.harness).length, off: changing.filter((t) => !t.harness).length } };
       for (const f of projectFiles(canvas.live)) {
         const text = fs.readFileSync(path.join(canvas.live, f), 'utf8');
         if (text.includes('\u0000') || text.length > 500_000) out.skipped.push(f); else out.files[f] = text;

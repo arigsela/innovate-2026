@@ -106,6 +106,7 @@ LAB_SCENARIO=../arcade/lab npm start
 | --- | --- |
 | The step bar | One button for each step. A step picks the ready-made prompts for that part of the work, and names the part of the harness that helps there. It changes nothing else: the conversation and the project carry on |
 | `Live app` | The app as it runs now, at the scenario's `appUrl`. A change shows here only after it is deployed. Click the tab again to load it again |
+| `Pull request` | Only when the scenario has a `shipUrl`. Four rows: open the pull request, its checks, merge, deploy. The buttons call a small server on your own computer (`../arcade/scripts/bridge.mjs`), because the container has no GitHub login |
 | `Changes` | The lines the AI changed in the app: red was taken away, green was added. This is what a pull request shows. It follows `1` `2` `3` `LIVE` |
 
 A scenario folder holds a `scenario.json` and, next to it, its own `prompts/`,
@@ -117,6 +118,7 @@ its step: `3b-a-bug-report.txt` is in step 3.
 | `title` | The name at the top of the page |
 | `seed` | The folder every new canvas starts from |
 | `appUrl` | Where the app runs, as the browser reaches it. `LAB_APP_URL` replaces it |
+| `shipUrl` | Where the bridge listens, as the browser reaches it. `LAB_SHIP_URL` replaces it. Leave it out for no `Pull request` tab |
 | `harness` | The rules file that `Harness: on` puts in the project as `CLAUDE.md` |
 | `commands` | The commands the AI may run with the harness on, in place of the two npm commands. `["node --test"]` lets it run the tests. That runs code the AI wrote, as the user of the server |
 | `steps` | For each step: `n`, `name`, `about` (the line beside the bar) and `part` (the chip on the right) |

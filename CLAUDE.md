@@ -10,6 +10,7 @@ output of AI runs. `README.md` explains the layout. The repo is public.
 The value of this repo is the honest difference between the runs. These are records, not
 code to improve:
 
+- The `.md` files in `arcade/trials/pull-request/`, except its `README.md`.
 - Everything inside an `attempt-N/` folder, in `legacy/runs/run1-one-line-prompt/`, `legacy/runs/run2-better-prompt/`,
   `legacy/runs/run3-better-harness/`, `legacy/runs/run2-haiku/`, `legacy/extra-small-model/` and `legacy/archive/`.
 - In `legacy/prod-feature-example/`: the three `runN-.../` folders, `seed/`, `rules/`, `skill/` and
@@ -22,7 +23,7 @@ If one of these looks wrong, say so and leave it. Do not fix a bug in a run's pa
 
 ## What you may change
 
-`README.md`, this file, `compose.yml`, `.github/workflows/`, `assets/title-card/`, and
+`README.md`, this file, `compose.yml`, everything in `.github/`, `assets/title-card/`, and
 everything in `prompt-canvas/` and `arcade/`.
 
 In `legacy/`: `slides.html`, `demo.html`, `README.md`, `RESULTS.md`, `compose.yml`,
@@ -67,11 +68,14 @@ everything in `prompt-lab/`, `prompt-lab-invoice/`, `prompt-lab-debug/`,
 
 ## Privacy
 
-- No secret, password, token or private hostname in any file.
+- No secret, password, token or private hostname in any file. The key for the triage agent is
+  a GitHub secret (`ANTHROPIC_API_KEY`). It is never in a file.
   One exception, made on purpose: the made-up key `coach-reset-2026` in `arcade/seed/`,
   `arcade/app/` and the prompts that name it. It is the planted finding of the session. It
   opens nothing real. Do not give it the format of a real provider's key.
 - `.env` is ignored by git. It holds the coach key that `arcade/scripts/deploy.sh` makes.
+- `.bridge-token` is ignored by git. It holds the token for `arcade/scripts/bridge.mjs`. Keep
+  both ignored, and never print either value.
 - No name of an employer or a client, and nothing copied from private work. The two "at my
   job" slides hold numbers only, and stay that way.
 - `legacy/_orchestrator/isolation-check/clean-config/` is ignored by git. Keep it ignored.

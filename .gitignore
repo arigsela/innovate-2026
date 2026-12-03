@@ -3,3 +3,4 @@ node_modules/
 legacy/_orchestrator/isolation-check/clean-config/
 .gstack/
 .env
+.bridge-token

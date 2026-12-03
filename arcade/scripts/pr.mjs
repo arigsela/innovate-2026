@@ -8,8 +8,11 @@
 // new branch made from origin/main. It works in a separate folder (a git worktree), so the
 // files you have open are not touched. The pull request then runs .github/workflows/arcade.yml.
 //
+// If the AI wrote PULL_REQUEST.md on the canvas (prompt 4d), its first line is the title and
+// the rest is the description. The file itself is not added to the app.
+//
 //   --from URL     the canvas to read. Default: http://127.0.0.1:4185
-//   --title TEXT   the title of the pull request
+//   --title TEXT   the title of the pull request, in place of the one in PULL_REQUEST.md
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,12 +23,13 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const OWNER = 'arigsela';              // the account that owns the remote. See CLAUDE.md
 const APP = 'arcade/app';
 // Files the canvas makes that are not part of the app.
-const LEAVE_OUT = new Set(['explanation.html', 'CLAUDE.md']);
+const WRITEUP = 'PULL_REQUEST.md';
+const LEAVE_OUT = new Set(['explanation.html', 'CLAUDE.md', WRITEUP]);
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : fallback; };
 const DRY = args.includes('--dry-run');
 const FROM = opt('--from', 'http://127.0.0.1:4185').replace(/\/$/, '');
-const TITLE = opt('--title', 'Tap Rush: sort the board by number, and take the key out of the code');
+const DEFAULT_TITLE = 'Tap Rush: sort the board by number, and take the key out of the code';
 const run = (cmd, a, cwd = REPO) => execFileSync(cmd, a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const stop = (why) => { console.error(`Stopped: ${why}`); process.exit(1); };
 
@@ -36,6 +40,22 @@ if (!res.ok) stop(project.error || `the canvas answered ${res.status}.`);
 const names = Object.keys(project.files).filter((f) => !LEAVE_OUT.has(f)).sort();
 // A file name from the canvas must stay inside arcade/app.
 for (const f of [...names, ...project.deleted]) if (path.isAbsolute(f) || f.split('/').some((part) => part === '..' || part === '' || part.startsWith('.'))) stop(`"${f}" is not a file name this script will write.`);
+
+// The title and the description: the AI's write-up when there is one, else a plain list.
+const writeup = String(project.files[WRITEUP] || '').trim();
+const firstLine = writeup.split('\n')[0].replace(/^#+\s*/, '').trim().slice(0, 120);
+const TITLE = opt('--title', firstLine || DEFAULT_TITLE);
+// How the change was made: with the team's harness on for every prompt that changed a file,
+// or not. The triage agent reads this line. It does not merge by itself what was made without it.
+const made = project.harness || { on: 0, off: 0 };
+const HARNESS_ON = made.off === 0 && made.on > 0;
+const HARNESS_LINE = `${HARNESS_ON ? '<!-- harness: on -->' : '<!-- harness: off -->'}\n**Harness:** ${HARNESS_ON ? `on for all ${made.on} prompts that changed a file.` : `off for ${made.off} of ${made.on + made.off} prompts that changed a file.`}`;
+const FOOTER = 'The workflow **Arcade checks** runs the tests, looks for a secret written in the code, and then the triage agent decides if a person must read it.';
+function bodyFor(list) {
+  const rest = writeup.split('\n').slice(1).join('\n').trim();
+  if (rest) return [rest, '', '---', HARNESS_LINE, '', 'Written by the AI on the workshop canvas, from the changes it made. ' + FOOTER].join('\n');
+  return ['The fix from the workshop canvas.', '', 'Files:', ...list.map(([status, f]) => `- ${status.trim()}: \`${APP}/${f}\``), '', '---', HARNESS_LINE, '', FOOTER].join('\n');
+}
 
 // What differs from a folder that holds the app: [status, file] for each file.
 function changesAgainst(dir) {
@@ -53,6 +73,9 @@ if (DRY) {
   console.log(list.length ? `The pull request would change ${list.length} file${list.length === 1 ? '' : 's'} in ${APP}:` : `Nothing differs from ${APP}. There is nothing to send.`);
   for (const [status, f] of list) console.log(`  ${status}  ${f}`);
   if (project.skipped.length) console.log(`Left out, not text or too long: ${project.skipped.join(', ')}`);
+  console.log(`Title: ${TITLE}`);
+  console.log(writeup ? `Description: from ${WRITEUP} on the canvas, ${writeup.split('\n').length} lines.` : `Description: a plain list of the files. Send prompt 4d to have the AI write one.`);
+  console.log(`Harness: ${HARNESS_ON ? `on for all ${made.on} prompts that changed a file` : `off for ${made.off} of ${made.on + made.off} prompts that changed a file. The triage agent will leave this one for a person`}.`);
   console.log('Dry run: no branch, no push, no pull request.');
   process.exit(0);
 }
@@ -80,8 +103,7 @@ try {
   run('git', ['commit', '-m', TITLE], tree);
   // The push uses the account gh is logged in as, checked above. The keychain may hold another one.
   run('git', ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential', 'push', '-u', 'origin', branch], tree);
-  const body = ['The fix from the workshop canvas.', '', 'Files:', ...list.map(([status, f]) => `- ${status.trim()}: \`${APP}/${f}\``), '',
-    'The workflow **Arcade checks** runs the tests and looks for a secret written in the code. Merge when both are green.'].join('\n');
+  const body = bodyFor(list);
   url = run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', TITLE, '--body', body], tree);
   console.log(`Pull request: ${url}`);
   console.log(`Watch the checks:  gh pr checks ${branch} --watch`);

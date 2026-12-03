@@ -1,8 +1,10 @@
-# Runs on every pull request that changes Tap Rush (arcade/). Two checks, and both must be
-# green before the pull request is merged:
+# Runs on every pull request that changes Tap Rush (arcade/). Two checks, then an agent:
 #
 #   tests    the app's own tests
 #   secrets  no password, key or token written in the code
+#   triage   only when both are green. Rules in .github/merge-policy.json and an AI reviewer
+#            decide together: merge it without a person, or leave it for a person to read.
+#            It merges only what was made with the team's harness on.
 name: Arcade checks
 
 on:
@@ -37,3 +39,36 @@ jobs:
           node-version: 22
       - name: Look for a key, token or password written in the code
         run: node arcade/tools/secret-check.mjs arcade/app
+
+  triage:
+    name: Triage agent
+    needs: [tests, secrets]
+    # A draft waits. A pull request from a copy of the repo gets no key and no right to merge.
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write        # to merge
+      pull-requests: write   # to comment and label
+      issues: write          # to make the two labels
+    concurrency:
+      group: arcade-triage-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      # The agent and its rules come from the BASE commit, not from the pull request, so a
+      # pull request cannot change the code or the rules that judge it.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the agent's one package
+        working-directory: .github/triage
+        run: npm ci --no-audit --no-fund
+      - name: Decide, comment, and merge if the rules and the AI agree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/triage/triage.mjs

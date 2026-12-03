@@ -1,0 +1,11 @@
+{
+  "name": "arcade-triage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The triage agent of the Arcade checks workflow: decides whether a pull request can be merged without a person.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

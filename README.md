@@ -32,7 +32,7 @@ on this computer only.
 | --- | --- |
 | `arcade/` | Tap Rush: the broken app (`seed/`), a correct one (`fixed/`), the deployed copy (`app/`), the scenario for the canvas (`lab/`), and the scripts that open the pull request and deploy (`scripts/`) |
 | `prompt-canvas/` | The canvas: type a prompt, watch the AI work, switch the harness on and off, check requirements, run a program |
-| `.github/workflows/arcade.yml` | The checks a pull request must pass: the tests, and no secret written in the code |
+| `.github/` | The pipeline for a pull request: the tests, a check for secrets, then a triage agent that merges the small and safe and leaves the rest for a person (`merge-policy.json` has its rules) |
 | `compose.yml` | Starts the three addresses above |
 | `assets/fonts/` | The fonts the canvas uses, so nothing is downloaded |
 | `assets/title-card/` | The title card for the deck: `title.html`, `title.png`, the photo and the two QR codes |

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "about": "When may the triage agent merge a pull request by itself? The workflow reads this file at the pull request's BASE commit, so a pull request cannot loosen its own rules.",
+  "auto_merge": {
+    "authors": [
+      "arigsela"
+    ],
+    "paths": [
+      "arcade/app/"
+    ],
+    "max_files": 8,
+    "max_changed_lines": 250,
+    "needs_a_test_change": true,
+    "needs_harness": true,
+    "description_headings": [
+      "What was wrong",
+      "What changed",
+      "How it was tested",
+      "What to check",
+      "Not done"
+    ]
+  },
+  "model": "claude-opus-5-5"
+}

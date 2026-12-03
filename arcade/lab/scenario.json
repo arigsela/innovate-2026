@@ -4,6 +4,7 @@
   "appName": "Live app",
   "seed": "../seed",
   "appUrl": "http://127.0.0.1:4184",
+  "shipUrl": "http://127.0.0.1:4186",
   "harness": "harness.md",
   "commands": [
     "node --test"

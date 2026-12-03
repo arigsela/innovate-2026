@@ -45,7 +45,7 @@ const sameToken = (given) => {
 };
 
 // What the page shows. One action runs at a time.
-const state = { dry: DRY, busy: '', log: '', error: '', pr: null, checks: [], merged: false, triage: '', deploy: null, live: null };
+const state = { dry: DRY, busy: '', log: '', error: '', pr: null, backup: null, checks: [], merged: false, triage: '', deploy: null, live: null };
 const say = (text) => { state.log = (state.log + text).slice(-6000); };
 const gh = (args) => new Promise((resolve) => execFile('gh', args, { cwd: REPO, encoding: 'utf8', timeout: 30_000 }, (err, out, errOut) => resolve({ ok: !err, out: String(out || ''), err: String(errOut || (err && err.message) || '') })));
 
@@ -71,7 +71,8 @@ async function findOpen() {
   let list = [];
   try { list = JSON.parse(r.out); } catch { list = []; }
   const pr = list.find((x) => String(x.headRefName).startsWith('arcade-fix-'));
-  if (pr) { state.pr = { number: pr.number, url: pr.url, title: pr.title, branch: pr.headRefName }; state.merged = false; }
+  // It is only offered: the Pull request tab has a link to use it. A new one can still be opened.
+  state.backup = pr ? { number: pr.number, url: pr.url, title: pr.title, branch: pr.headRefName } : null;
 }
 
 let checkedAt = 0;
@@ -152,6 +153,12 @@ const server = http.createServer(async (req, res) => {
       if (state.pr && !state.merged) return json(409, { error: 'A pull request is already open. Merge it first.' });
       openPr(); return json(200, { ok: true });
     }
+    // Use the pull request that was already open, such as the backup, in place of a new one.
+    if (p === '/adopt') {
+      if (!state.backup) return json(400, { error: 'There is no open pull request to use.' });
+      state.pr = state.backup; state.backup = null; state.checks = []; state.merged = false; state.triage = ''; state.deploy = null; checkedAt = 0;
+      return json(200, { ok: true });
+    }
     if (p === '/merge') {
       if (DRY) return json(400, { error: 'The bridge was started with --dry-run. Merge is off.' });
       if (!state.pr || state.merged) return json(400, { error: 'There is no open pull request.' });
@@ -171,7 +178,7 @@ await findOpen();
 server.listen(PORT, '127.0.0.1', () => {
   const link = `${CANVAS}/#bridge=${TOKEN}`;
   console.log(`Bridge: http://127.0.0.1:${PORT}${DRY ? '  (dry run: nothing is pushed, merged or deployed)' : ''}`);
-  console.log(state.pr ? `Found an open pull request: ${state.pr.url}` : 'No open pull request yet.');
+  console.log(state.backup ? `An open pull request can be used as the backup: ${state.backup.url}` : 'No open pull request yet.');
   console.log(`Open the canvas with this address once, so the page gets the token:\n  ${link}`);
   if (process.argv.includes('--open')) spawn('open', [link], { stdio: 'ignore', detached: true }).unref();
 });

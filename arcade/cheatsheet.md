@@ -122,7 +122,7 @@ If you are late: skip the `Requirements` check. Say what it would show.
 
 If the agent did merge it: good, row 3 says so. Go straight to `Deploy ▶`.
 
-If GitHub is slow: the tab finds an open backup pull request when the bridge starts. Merge and deploy that one.
+If GitHub is slow: row 1 offers the backup pull request that is already open. Click `use it`, then merge and deploy that one.
 
 ### 32:00 · Close (3 minutes)
 

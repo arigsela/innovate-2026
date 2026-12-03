@@ -114,6 +114,7 @@ main { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); ga
 #ship .checks li::before { content: '…'; display: inline-block; width: 1.4em; color: var(--soft); font-weight: 700; }
 #ship .checks li.pass::before { content: '✓'; color: var(--good); } #ship .checks li.fail::before { content: '✗'; color: var(--bad); }
 #ship .checks li.fail { color: var(--bad); } #ship .checks li a { color: var(--soft); font-weight: 400; margin-left: .6em; }
+#ship button.link { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; padding: 0; margin-left: .4em; }
 #ship .err { color: var(--bad); margin: 0 0 .8em; font-weight: 600; }
 #ship pre { margin-top: .4em; padding: .8em 1em; border-radius: .8em; background: #070B16; border: 2px solid var(--line); color: #C9F2D6; font: 400 calc(var(--u) * 1.15) / 1.45 'JetBrains Mono', 'Courier New', monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16em; overflow: auto; }
 #ship pre:empty { display: none; }
@@ -436,7 +437,8 @@ function drawShip() {
   $('ship').innerHTML = (shipErr ? `<p class="err">${esc(shipErr)}</p>` : '')
     + row(1, pr ? 'done' : busy === 'pr' ? 'now' : '', 'Open the pull request',
       pr ? `<a href="${esc(pr.url)}" target="_blank">${esc(pr.url)}</a>${pr.title ? `<br>${esc(pr.title)}` : ''}` : s.dry ? 'Dry run: it only lists what would change.' : 'Sends the files on the canvas to a new branch on GitHub and asks to merge them. Nothing is live yet.',
-      btn('pr', s.dry ? 'Show what would change ▶' : 'Open pull request ▶', !open && changed))
+      btn('pr', s.dry ? 'Show what would change ▶' : 'Open pull request ▶', !open && changed),
+      !pr && s.backup ? `<div class="what">Or use the one that is already open: <a href="${esc(s.backup.url)}" target="_blank">#${s.backup.number}</a> <button class="link" data-ship="adopt">use it</button></div>` : '')
     + row(2, !pr ? '' : allPass ? 'done' : anyFail ? 'bad' : open ? 'now' : 'done', 'The checks',
       !pr ? 'GitHub runs them on every pull request: the tests, no secret in the code, then the triage agent.' : !checks.length ? (s.merged ? 'Merged.' : 'Waiting for GitHub to start them…') : allPass ? 'All green.' : anyFail ? 'A check failed. Open it, read the line it names, fix it on the canvas, and open a new pull request.' : 'Running…',
       '', checks.length ? `<ul class="checks">${checks.map((c) => `<li class="${esc(c.state)}">${esc(c.name)}${c.link ? `<a href="${esc(c.link)}" target="_blank">open ↗</a>` : ''}</li>`).join('')}</ul>` : '')

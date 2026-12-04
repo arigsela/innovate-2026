@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 30000 + Math.floor(Math.random() * 20000);
 const KEY = crypto.randomBytes(16).toString('hex');
+const WRONG_KEY = crypto.randomBytes(16).toString('hex');
 const BASE = `http://127.0.0.1:${PORT}`;
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
 let child;
@@ -27,7 +28,7 @@ after(() => { if (child) child.kill(); });
 test('the right coach key resets the board; a wrong key or no key is refused', async () => {
   const right = await fetch(`${BASE}/api/admin/reset`, { method: 'POST', headers: { 'x-admin-key': KEY } });
   assert.equal(right.status, 200);
-  const wrong = await fetch(`${BASE}/api/admin/reset`, { method: 'POST', headers: { 'x-admin-key': `${KEY}x` } });
+  const wrong = await fetch(`${BASE}/api/admin/reset`, { method: 'POST', headers: { 'x-admin-key': WRONG_KEY } });
   assert.equal(wrong.status, 403);
   const none = await fetch(`${BASE}/api/admin/reset`, { method: 'POST' });
   assert.equal(none.status, 403);

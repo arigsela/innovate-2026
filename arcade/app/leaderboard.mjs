@@ -3,10 +3,16 @@
 
 export const MAX_NAME = 12;   // letters kept from a player's name
 export const BOARD_SIZE = 10; // how many scores the board shows
+export const MAX_SCORE = 1000; // the highest score a saved round may have
+
+// True only for a whole number from 0 to MAX_SCORE, sent as text (the form sends text).
+export function isValidScore(value) {
+  return typeof value === 'string' && /^\d{1,4}$/.test(value) && Number(value) <= MAX_SCORE;
+}
 
 // Adds one score to the list and gives back the new entry.
 export function addScore(list, name, score) {
-  const entry = { name: String(name).trim().slice(0, MAX_NAME) || 'Player', score, at: Date.now() };
+  const entry = { name: String(name).trim().slice(0, MAX_NAME) || 'Player', score: Number(score), at: Date.now() };
   list.push(entry);
   return entry;
 }

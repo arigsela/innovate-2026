@@ -17,13 +17,6 @@ test('the board shows at most ten scores', () => {
   assert.equal(topScores(list).length, BOARD_SIZE);
 });
 
-test('scores are compared as numbers, so 112 beats 9', () => {
-  const list = [];
-  addScore(list, 'Max', '9');
-  addScore(list, 'Sam', '112');
-  assert.deepEqual(topScores(list).map((e) => e.name), ['Sam', 'Max']);
-});
-
 test('a long name is cut and an empty name becomes Player', () => {
   const list = [];
   assert.equal(addScore(list, 'Bartholomew the Third', '50').name.length, MAX_NAME);

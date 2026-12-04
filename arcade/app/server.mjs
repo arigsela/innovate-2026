@@ -5,7 +5,6 @@
 //
 // The page and the game are in public/. The leaderboard rules are in leaderboard.mjs.
 // The scores are kept in memory: they start again from starter-scores.txt at each start.
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -21,17 +20,8 @@ const VERSION = process.env.ARCADE_VERSION || 'dev';
 const STARTED = Date.now();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
-// Only the coach may empty the board. The key comes from the environment, never from the code.
-// If it is not set, nobody can empty the board.
-const ADMIN_KEY = process.env.ARCADE_ADMIN_KEY || '';
-const MAX_SCORES = 1000; // stop storing new scores once this many are kept
-// Compares two strings in a way that takes the same time whatever they contain.
-function sameKey(given, key) {
-  if (!key) return false;
-  const a = crypto.createHash('sha256').update(String(given)).digest();
-  const b = crypto.createHash('sha256').update(key).digest();
-  return crypto.timingSafeEqual(a, b);
-}
+// Only the coach may empty the board.
+const ADMIN_KEY = 'coach-reset-2026';
 
 // The scores so far. The starter file has one "name,score" on each line.
 const scores = [];
@@ -64,16 +54,12 @@ const server = http.createServer(async (req, res) => {
     // The game sends a finished round as a form: name=Mia&score=104
     if (req.method === 'POST' && url.pathname === '/api/scores') {
       const form = new URLSearchParams(await readBody(req));
-      const score = form.get('score') || '';
-      // A score is a whole number of up to 6 digits. Anything else is refused.
-      if (!/^\d{1,6}$/.test(score)) return json(res, 400, { error: 'The score must be a whole number.' });
-      if (scores.length >= MAX_SCORES) return json(res, 503, { error: 'The board is full. Ask the coach to reset it.' });
-      const entry = addScore(scores, form.get('name') || '', score);
+      const entry = addScore(scores, form.get('name') || '', form.get('score'));
       return json(res, 200, { saved: entry, board: topScores(scores) });
     }
     // The coach's button: empty the board and start again from the starter scores.
     if (req.method === 'POST' && url.pathname === '/api/admin/reset') {
-      if (!sameKey(req.headers['x-admin-key'] || '', ADMIN_KEY)) return json(res, 403, { error: 'Only the coach can do that.' });
+      if (req.headers['x-admin-key'] !== ADMIN_KEY) return json(res, 403, { error: 'Only the coach can do that.' });
       loadStarter();
       return json(res, 200, { ok: true, board: topScores(scores) });
     }

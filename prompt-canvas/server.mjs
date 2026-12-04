@@ -290,7 +290,7 @@ function projectDiff(before, after) {
 const SHIP_URL = (process.env.LAB_SHIP_URL || (SCEN && SCEN.shipUrl) || '').replace(/\/$/, '');
 const SCENARIO = !SCEN ? null : { title: String(SCEN.title || 'Prompt Canvas'), appUrl: APP_URL, shipUrl: SHIP_URL, appName: String(SCEN.appName || 'Live app'), seeded: Boolean(SEED),
   steps: (Array.isArray(SCEN.steps) ? SCEN.steps : []).map((x, i) => ({ n: Number(x.n) || i + 1, name: String(x.name || ''), about: String(x.about || ''), part: String(x.part || '') })) };
-const publicTurn = (t) => ({ build: t.build, n: t.n, prompt: t.prompt, say: t.say, steps: t.steps, status: t.status, seconds: t.seconds, startedAt: t.startedAt, cost: t.cost, tokens: t.tokens, error: t.error, files: t.files, page: t.page, harness: t.harness });
+const publicTurn = (t) => ({ build: t.build, n: t.n, prompt: t.prompt, say: t.say, steps: t.steps, status: t.status, seconds: t.seconds, startedAt: t.startedAt, cost: t.cost, tokens: t.tokens, error: t.error, files: t.files, page: t.page, harness: t.harness, changed: Boolean(t.changed) });
 const state = () => ({ scenario: SCENARIO, k: canvas.k, check: canvas.check, checkModel: CHECK_MODEL, presets: PRESETS, prompts: PROMPTS, harness: HARNESS_PARTS, run: RUN_TYPES, busy: Boolean(canvas.child || canvas.building), turns: canvas.turns.map(publicTurn), files: listFiles(canvas.live), page: pageOf(listFiles(canvas.live), canvas.page) });
 
 // Reads the text of one string field out of JSON that is still being written.

@@ -313,9 +313,12 @@ async function sendPrompt() {
   if (await post('/api/prompt', { prompt: text, harness: harnessOn })) { $('prompt').value = ''; growPrompt(); }
 }
 // The harness switch. It counts for the next prompt, and each prompt in the thread says how it was sent.
-let harnessOn = localStorage.getItem('canvas-harness') === '1';
+// It starts off: after a reload, and on every new canvas. It is not remembered, so a session
+// never begins with the harness on by accident.
+let harnessOn = false;
+localStorage.removeItem('canvas-harness');
 const drawHarness = () => { $('harness').textContent = `Harness: ${harnessOn ? 'on' : 'off'}`; $('harness').classList.toggle('on', harnessOn); };
-$('harness').onclick = () => { harnessOn = !harnessOn; localStorage.setItem('canvas-harness', harnessOn ? '1' : '0'); drawHarness(); };
+$('harness').onclick = () => { harnessOn = !harnessOn; drawHarness(); };
 drawHarness();
 $('send').onclick = sendPrompt;
 function growPrompt() {
@@ -433,10 +436,16 @@ function drawShip() {
   const row = (n, cls, title, what, button, extra) => `<div class="row ${cls}"><span class="num">${n}</span><h3>${title}</h3>${button || '<span></span>'}<div class="what">${what}</div>${extra || ''}</div>`;
   const btn = (what, label, on) => `<button class="go" data-ship="${what}"${on && !busy ? '' : ' disabled'}>${busy === what ? 'Working…' : label}</button>`;
   const open = pr && !s.merged;
+  // The triage agent merges by itself only what was made with the harness on, from the first
+  // change to the last. The canvas knows which prompts changed a file, and says so before the push.
+  const made = [...turns.values()].filter((t) => t.changed), off = made.filter((t) => !t.harness);
+  const harnessNote = !made.length ? '' : off.length
+    ? `<br><b style="color:var(--bad)">Harness: off for ${off.length} of ${made.length} prompts that changed a file (prompt ${off.map((t) => t.n).join(', ')}).</b> The triage agent will leave this one for a person. For one it can merge: New canvas, then every prompt with the harness on.`
+    : `<br><b style="color:var(--good)">Harness: on for all ${made.length} prompts that changed a file.</b>`;
   const live = s.live ? `Running now: version <b>${esc(s.live.version)}</b>, up ${s.live.upSeconds} s.` : 'The app does not answer.';
   $('ship').innerHTML = (shipErr ? `<p class="err">${esc(shipErr)}</p>` : '')
     + row(1, pr ? 'done' : busy === 'pr' ? 'now' : '', 'Open the pull request',
-      pr ? `<a href="${esc(pr.url)}" target="_blank">${esc(pr.url)}</a>${pr.title ? `<br>${esc(pr.title)}` : ''}` : s.dry ? 'Dry run: it only lists what would change.' : 'Sends the files on the canvas to a new branch on GitHub and asks to merge them. Nothing is live yet.',
+      pr ? `<a href="${esc(pr.url)}" target="_blank">${esc(pr.url)}</a>${pr.title ? `<br>${esc(pr.title)}` : ''}` : s.dry ? 'Dry run: it only lists what would change.' : `Sends the files on the canvas to a new branch on GitHub and asks to merge them. Nothing is live yet.${harnessNote}`,
       btn('pr', s.dry ? 'Show what would change ▶' : 'Open pull request ▶', !open && changed),
       !pr && s.backup ? `<div class="what">Or use the one that is already open: <a href="${esc(s.backup.url)}" target="_blank">#${s.backup.number}</a> <button class="link" data-ship="adopt">use it</button></div>` : '')
     + row(2, !pr ? '' : allPass ? 'done' : anyFail ? 'bad' : open ? 'now' : 'done', 'The checks',
@@ -637,6 +646,7 @@ function drawReady() {
 function hello(e) {
   if (labStarted && labStarted !== e.started) { location.reload(); return; }
   labStarted = e.started;
+  if (e.k !== k) { harnessOn = false; drawHarness(); }
   k = e.k; turns.clear(); e.turns.forEach((t) => turns.set(t.n, t));
   page = e.page; files = e.files || []; show = 'live'; tab = 'page'; draft = null; code = { file: '', text: '' }; check = e.check || null; checkModel = e.checkModel || '';
   harnessParts = e.harness || null; runTypes = e.run || []; runs.clear(); ready = e.prompts || [];

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Development and Vibe Coding</title>
+<!--
+  The opening slides of the workshop. Open this file in Chrome by double-click. It needs no
+  internet: the fonts are in assets/fonts and the pictures are files in this repo.
+  Keys: Right or Space = next step, Left = back, N = speaker notes, F = full screen.
+  Every slide is drawn on a fixed 1920 x 1080 stage that is scaled to fit the window.
+  After these three slides the session moves to the canvas: see arcade/cheatsheet.md.
+-->
+<style>
+/* === FONTS (files are in assets/fonts, so the deck works offline) === */
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(assets/fonts/Inter-1.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url(assets/fonts/JetBrainsMono-1.woff2) format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url(assets/fonts/SpaceGrotesk-1.woff2) format('woff2'); }
+
+/* === PAGE AND STAGE ===
+   Palette: ink #0A0E1C, panel #131A2E, line #26304D, text #EEF2FB, soft #9AA6C4,
+   orange #FF8A3D, red #FF6B6B, green #2ECC71. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #05070F; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+
+/* === SLIDES === */
+.slide { position: absolute; inset: 0; padding: 128px; background: #0A0E1C; color: #EEF2FB; font-family: 'Inter', Arial, sans-serif; display: none; flex-direction: column; overflow: hidden; }
+.slide.active { display: flex; animation: fadein 350ms both; }
+.slide > aside { display: none; }
+@keyframes fadein { from { opacity: 0; } }
+.fragment { opacity: 0; transform: translateY(36px); transition: opacity .55s ease, transform .65s cubic-bezier(.2, .7, .2, 1); }
+.fragment.visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .fragment, .q { transition: none !important; } .slide.active { animation: none; } }
+
+/* === TYPE AND SHARED PARTS === */
+h1, h2, h3 { font-family: 'Space Grotesk', Arial, sans-serif; }
+.school { display: flex; align-items: center; gap: 20px; font: 600 30px/1.3 'Space Grotesk', Arial, sans-serif; }
+.school::before { content: ''; width: 12px; height: 30px; background: #FF8A3D; }
+.school::after { content: ''; flex: 1; height: 2px; background: #26304D; }
+.label { color: #FF8A3D; font: 600 25px/1 'Space Grotesk', Arial, sans-serif; letter-spacing: .05em; }
+
+/* === 1. TITLE === */
+.title { flex-direction: row; gap: 72px; }
+.title .intro { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.title .heading { margin: auto 0; }
+.title h1 { margin-top: 24px; font-size: 104px; font-weight: 700; line-height: 1.04; }
+.title .speaker { display: flex; align-items: center; gap: 36px; padding-top: 32px; border-top: 2px solid #26304D; }
+.title .portrait { width: 200px; height: 200px; border-radius: 24px; }
+.title h2 { font-size: 56px; font-weight: 600; line-height: 1.15; letter-spacing: -.04em; }
+.title .role { margin-top: 8px; color: #9AA6C4; font-size: 30px; }
+.title .resources { width: 500px; display: grid; grid-template-rows: 1fr 1fr; background: #131A2E; border: 2px solid #26304D; border-radius: 24px; padding: 24px 32px; }
+.title figure { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+.title figure + figure { border-top: 2px solid #26304D; }
+.title .qr { width: 240px; height: 240px; padding: 14px; background: #fff; image-rendering: pixelated; }
+.title figcaption { font: 600 28px/1.2 'Space Grotesk', Arial, sans-serif; }
+.title .url { display: block; margin-top: 4px; font: 400 21px/1.25 'JetBrains Mono', 'Courier New', monospace; color: #9AA6C4; white-space: nowrap; }
+
+/* === 2. THE QUESTION ===
+   First only the question, in the middle. With the first click it moves up and the cards come in. */
+.q { transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
+.question:not(:has(.fragment.visible)) .q { transform: translateY(250px); }
+.question h1 { margin-top: 16px; font-size: 76px; font-weight: 700; line-height: 1.05; }
+.cards { margin-top: 28px; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.card { background: #131A2E; border: 2px solid #26304D; border-radius: 24px; padding: 24px 32px; display: flex; flex-direction: column; min-height: 0; }
+.card h2 { font-size: 44px; font-weight: 700; line-height: 1.1; }
+.card blockquote { margin-top: 16px; padding-left: 22px; border-left: 4px solid #FF8A3D; font-size: 24px; line-height: 1.35; font-style: italic; }
+.card .who { margin: 10px 0 0 26px; color: #9AA6C4; font-size: 20px; }
+.outcome { margin-top: auto; padding-top: 14px; display: grid; grid-template-columns: 1fr 230px; column-gap: 24px; align-items: center; }
+.meme { grid-column: 2; grid-row: 1 / 3; width: 230px; height: 230px; border-radius: 16px; }
+.list { list-style: none; display: grid; gap: 5px; font: 500 25px/1.2 'Space Grotesk', Arial, sans-serif; }
+.list li { display: flex; align-items: baseline; gap: 12px; }
+.list li::before { flex: none; width: 28px; text-align: center; font-weight: 700; }
+.list.no li::before { content: '✗'; color: #FF6B6B; }
+.list.yes li::before { content: '✓'; color: #2ECC71; }
+.result { grid-column: 1; padding-top: 14px; border-top: 2px solid #26304D; font: 700 31px/1.2 'Space Grotesk', Arial, sans-serif; }
+.result.bad b { color: #FF6B6B; } .result.good b { color: #2ECC71; }
+.result small { margin-left: 10px; color: #6A7693; font: 400 21px/1 'Inter', Arial, sans-serif; }
+.idea { margin-top: 24px; font: 600 31px/1.2 'Space Grotesk', Arial, sans-serif; }
+.idea b { color: #FF8A3D; font-weight: 600; }
+.src { margin-top: 10px; color: #6A7693; font: 400 16px/1.3 'JetBrains Mono', 'Courier New', monospace; }
+
+/* === 3. WHAT WE COVER === */
+.cover h1 { margin-top: 16px; font-size: 76px; font-weight: 700; line-height: 1.05; }
+.cover .lead { margin-top: 18px; color: #9AA6C4; font-size: 32px; line-height: 1.35; }
+.steps { margin-top: 44px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+.step { position: relative; background: #131A2E; border: 2px solid #26304D; border-radius: 22px; padding: 24px 24px 22px; display: flex; flex-direction: column; min-height: 400px; }
+.step .n { font: 700 64px/1 'Space Grotesk', Arial, sans-serif; color: #FF8A3D; }
+.step h3 { margin-top: 14px; font-size: 36px; font-weight: 700; line-height: 1.1; }
+.step p { margin-top: 12px; color: #C9D2E8; font-size: 24px; line-height: 1.35; }
+.step .part { margin-top: auto; padding-top: 14px; border-top: 2px solid #26304D; font: 600 19px/1.25 'Space Grotesk', Arial, sans-serif; letter-spacing: .06em; color: #9AA6C4; }
+.step .part b { display: block; color: #EEF2FB; font-size: 22px; letter-spacing: 0; margin-top: 2px; min-height: 2.5em; }
+.step:not(:last-child)::after { content: '›'; position: absolute; right: -19px; top: 50%; transform: translateY(-50%); color: #FF8A3D; font: 700 40px/1 'Space Grotesk', Arial, sans-serif; z-index: 1; }
+.point { margin-top: 36px; font: 600 36px/1.25 'Space Grotesk', Arial, sans-serif; }
+.point b { color: #FF8A3D; font-weight: 600; }
+
+/* === THE DECK'S OWN CONTROLS === */
+#bar { position: fixed; left: 0; bottom: 0; height: 5px; background: #FF8A3D; transition: width .3s; }
+#count { position: fixed; right: 16px; bottom: 12px; color: #6A7693; font: 500 14px 'JetBrains Mono', 'Courier New', monospace; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34%; overflow: auto; background: rgba(5, 7, 15, .96); border-top: 2px solid #FF8A3D; color: #EEF2FB; padding: 18px 28px 22px; font: 400 21px/1.5 'Inter', Arial, sans-serif; display: none; }
+#notes.on { display: block; }
+#notes b { display: block; margin-bottom: 6px; color: #FF8A3D; font: 600 13px 'Space Grotesk', Arial, sans-serif; letter-spacing: .14em; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. Title -->
+<section class="slide title">
+  <div class="intro">
+    <p class="school">FCS Innovation Academy</p>
+    <div class="heading">
+      <p class="label">Introductory workshop</p>
+      <h1>AI Development<br>and Vibe Coding</h1>
+    </div>
+    <div class="speaker">
+      <img class="portrait" src="assets/title-card/photo.png" alt="Ari Sela">
+      <div>
+        <h2>Ari Sela</h2>
+        <p class="role">Senior Platform Engineer</p>
+      </div>
+    </div>
+  </div>
+  <div class="resources">
+    <figure>
+      <img class="qr" src="assets/title-card/qr-linkedin.png" alt="QR code for LinkedIn">
+      <figcaption>LinkedIn<span class="url">linkedin.com/in/ari-g-sela</span></figcaption>
+    </figure>
+    <figure>
+      <img class="qr" src="assets/title-card/qr-repo.png" alt="QR code for the workshop material">
+      <figcaption>Workshop material<span class="url">github.com/arigsela/innovate-2026</span></figcaption>
+    </figure>
+  </div>
+  <aside>Say who you are in two sentences. Everything you see today is in the repo: the second code opens it. Then ask the room: who has asked an AI to write code? Did you read what it wrote?</aside>
+</section>
+
+<!-- 2. The question: vibe coding or AI-assisted development -->
+<section class="slide question">
+  <p class="school">FCS Innovation Academy</p>
+  <div class="q">
+    <p class="label" style="margin-top:40px">Before we start</p>
+    <h1>Vibe coding or AI-assisted development?</h1>
+  </div>
+  <div class="cards">
+    <div class="card fragment">
+      <h2>Vibe coding</h2>
+      <blockquote>“There’s a new kind of coding I call ‘vibe coding’, where you fully give in to the vibes, embrace exponentials, and forget that the code even exists.”</blockquote>
+      <p class="who">Andrej Karpathy, who named it, February 2025</p>
+      <div class="outcome">
+        <ul class="list no"><li>No harness</li><li>No code reviews</li><li>No planning</li><li>No rules</li><li>Poor requirements</li></ul>
+        <p class="result bad">= <b>Poor output</b><small>(or profit???)</small></p>
+        <img class="meme" src="legacy/workshop-deck/meme-poor.png" alt="A developer gives a thumbs-up beside a flaming app. Shipped it. Never read it.">
+      </div>
+    </div>
+    <div class="card fragment">
+      <h2>AI-assisted development</h2>
+      <blockquote>“…LLMs actively reward existing top tier software engineering practices”</blockquote>
+      <p class="who">Simon Willison, programmer and writer, October 2025</p>
+      <div class="outcome">
+        <ul class="list yes"><li>A harness</li><li>Code reviews</li><li>Planning</li><li>Rules</li><li>Clear requirements</li></ul>
+        <p class="result good">= <b>Reliable output</b></p>
+        <img class="meme" src="legacy/workshop-deck/meme-reliable.png" alt="A developer drinks coffee while a robot stamps a green check. Tests pass. Reviewed. Ship it.">
+      </div>
+    </div>
+  </div>
+  <div class="fragment">
+    <p class="idea">Two questions: <b>How much do you plan ahead? How much attention do you pay to the code?</b></p>
+    <p class="src">Sources: Andrej Karpathy on X, Feb 2025 · Matt Pocock on X, Apr 2025 (“AI-assisted development”, the two questions) · simonwillison.net, “Vibe engineering”, Oct 2025</p>
+  </div>
+  <aside>Three clicks. First only the question: let the room answer. Click 1, vibe coding: asking and not reading. It is fine for a toy. Click 2, what a team does when other people use the app: the same AI, with a harness around it. Click 3, the two questions to take home. Today we do the right-hand side, on one real app.</aside>
+</section>
+
+<!-- 3. What we cover -->
+<section class="slide cover">
+  <p class="school">FCS Innovation Academy</p>
+  <p class="label" style="margin-top:40px">What we cover today</p>
+  <h1>One app. From a bug to a live fix.</h1>
+  <p class="lead">Tap Rush is a small game with a leaderboard. People play it today, and its board is wrong.</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><h3>Meet the app</h3><p>Play a round. Read the board. Who is first?</p><p class="part">THE HARNESS<b>No AI yet</b></p></div>
+    <div class="step"><span class="n">2</span><h3>Understand</h3><p>Nobody here wrote the code. The AI explains it first.</p><p class="part">THE HARNESS<b>A guide: how to explain</b></p></div>
+    <div class="step"><span class="n">3</span><h3>Find the cause</h3><p>A real bug report. We ask for the cause, not a fix.</p><p class="part">THE HARNESS<b>A guide: report what you see</b></p></div>
+    <div class="step"><span class="n">4</span><h3>Fix and prove</h3><p>A fix, a test, a pull request. An agent in the pipeline reads it.</p><p class="part">THE HARNESS<b>Sensors: tests and checks</b></p></div>
+    <div class="step"><span class="n">5</span><h3>Deploy and watch</h3><p>The fix is live only after the deploy. We ask the running app.</p><p class="part">THE HARNESS<b>A sensor on the live app</b></p></div>
+  </div>
+  <p class="point fragment">The AI is the same in every step. <b>The harness around it changes the result.</b></p>
+  <aside>Five steps, one app, about 30 minutes. Read the five names aloud, no more. One click for the last line: a harness has two parts. Guides tell the AI how we work. Sensors check what it did. Then switch to the canvas, step 1.</aside>
+</section>
+
+</div>
+<div id="bar"></div>
+<div id="count"></div>
+<div id="notes"><b>SPEAKER NOTES · N HIDES THEM</b><span id="notes-text"></span></div>
+
+<script>
+/* === THE STAGE: scaled to fit the window === */
+const stage = document.getElementById('stage');
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* === SLIDES: one at a time, with click steps === */
+const slides = [...document.querySelectorAll('.slide')];
+let cur = -1;
+const steps = (s) => [...s.querySelectorAll('.fragment')];
+function show(i, atEnd) {
+  if (i < 0 || i >= slides.length) return;
+  cur = i;
+  slides.forEach((s, k) => s.classList.toggle('active', k === i));
+  steps(slides[i]).forEach((e) => e.classList.toggle('visible', Boolean(atEnd)));
+  document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+  document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+  const a = slides[i].querySelector(':scope > aside');
+  document.getElementById('notes-text').textContent = a ? a.textContent : '';
+  history.replaceState(null, '', '#' + (i + 1));
+}
+function next() {
+  const hidden = steps(slides[cur]).find((e) => !e.classList.contains('visible'));
+  if (hidden) hidden.classList.add('visible'); else show(cur + 1);
+}
+function back() {
+  const shown = steps(slides[cur]).filter((e) => e.classList.contains('visible'));
+  if (shown.length) shown[shown.length - 1].classList.remove('visible'); else show(cur - 1, true);
+}
+addEventListener('keydown', (e) => {
+  if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); back(); }
+  else if (e.key === 'n' || e.key === 'N') document.getElementById('notes').classList.toggle('on');
+  else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+});
+stage.addEventListener('click', next);
+// #2 opens slide 2. #2-all opens it with every step shown.
+const start = /^#(\d+)(-all)?$/.exec(location.hash);
+show(start ? Math.min(slides.length, Math.max(1, Number(start[1]))) - 1 : 0, Boolean(start && start[2]));
+</script>
+</body>
+</html>

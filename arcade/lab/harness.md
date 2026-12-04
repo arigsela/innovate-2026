@@ -36,6 +36,8 @@ Follow these rules for everything you do here.
 
 - Write `explanation.html`: one sentence that says what the app does, a diagram of boxes in
   the order the code runs, and a table with one row for each rule and its file and line.
+- Do this every time, also when an `explanation.html` is already there: write it again so it
+  answers the new question. In the chat, say in three lines at most what the page shows.
 - Use plain words. The reader is a high school student.
 
 ## Pull requests

@@ -19,7 +19,7 @@ arcade/scripts/start.sh              # the containers and the bridge. It opens t
       bridge is not running, or the page has no token: open the address `start.sh` printed.
 - [ ] A terminal at the top of the repo, as the fallback.
 - [ ] https://github.com/arigsela/innovate-2026/pulls open in a second tab.
-- [ ] `assets/title-card/title.html` open in a third tab.
+- [ ] `slides.html` open in a third tab, on slide 1, full screen (`F`).
 - [ ] One pull request from last night, open and green. It is the backup.
 
 ## The one idea
@@ -48,12 +48,13 @@ makes the answer checkable, lets the AI prove its fix, and catches what got thro
 
 ## The clock
 
-### 0:00 · Open (2 minutes) · the title card
+### 0:00 · Open (2 minutes) · `slides.html`
 
-Ask: **"Who has asked an AI to write code? Did you read what it wrote?"**
-
-Say: "Asking and not reading has a name: vibe coding. It is fine for a toy. Today we do what
-a team does when other people use the app. Same AI. We add a harness."
+| Do | Say or ask |
+| --- | --- |
+| Slide 1, the title | Who you are, in two sentences. **"Who has asked an AI to write code? Did you read what it wrote?"** |
+| Slide 2. First only the question. Then three clicks | "Asking and not reading has a name: vibe coding. It is fine for a toy. Today we do what a team does when other people use the app. Same AI. We add a harness." |
+| Slide 3. One click for the last line | Read the five step names aloud. "A harness has two parts. Guides tell the AI how we work. Sensors check what it did." Then switch to the canvas |
 
 ### 2:00 · Step 1 · Meet the app (3 minutes)
 

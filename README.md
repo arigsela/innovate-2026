@@ -35,6 +35,7 @@ on this computer only.
 | `.github/` | The pipeline for a pull request: the tests, a check for secrets, then a triage agent that merges the small and safe and leaves the rest for a person (`merge-policy.json` has its rules) |
 | `compose.yml` | Starts the three addresses above |
 | `assets/fonts/` | The fonts the canvas uses, so nothing is downloaded |
+| `slides.html` | The three opening slides: the title, vibe coding or AI-assisted development, and what we cover. Open it by double-click. Right or Space for the next step, `N` for notes, `F` for full screen |
 | `assets/title-card/` | The title card for the deck: `title.html`, `title.png`, the photo and the two QR codes |
 | `legacy/` | The earlier workshop: the first decks, the five prompt labs, the saved AI runs and their results. `legacy/README.md` explains it |
 

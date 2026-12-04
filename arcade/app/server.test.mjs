@@ -51,7 +51,8 @@ test('the right coach key resets the board', async () => {
 });
 
 test('a wrong coach key is refused', async () => {
-  const res = await reset(app.base, { 'x-admin-key': `${KEY}x` });
+  const wrongKey = crypto.randomBytes(16).toString('hex'); // random, and never the real key
+  const res = await reset(app.base, { 'x-admin-key': wrongKey });
   assert.equal(res.status, 403);
 });
 

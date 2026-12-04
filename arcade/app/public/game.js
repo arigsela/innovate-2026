@@ -71,11 +71,10 @@ $('save').addEventListener('submit', async (e) => {
 });
 
 // The coach's link at the bottom of the page empties the board after an event.
-// The key is typed in each time. It is never stored in the page.
+// The key is here so the coach does not have to type it on the gym laptop.
+const COACH_KEY = 'coach-reset-2026';
 $('coach').addEventListener('click', async () => {
-  const key = prompt('Coach key:');
-  if (!key) return;
-  const res = await fetch('api/admin/reset', { method: 'POST', headers: { 'x-admin-key': key } }).catch(() => null);
+  const res = await fetch('api/admin/reset', { method: 'POST', headers: { 'x-admin-key': COACH_KEY } }).catch(() => null);
   $('msg').textContent = res && res.ok ? 'The board was reset.' : 'Could not reset the board.';
   loadBoard();
 });

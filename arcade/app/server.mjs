@@ -5,6 +5,7 @@
 //
 // The page and the game are in public/. The leaderboard rules are in leaderboard.mjs.
 // The scores are kept in memory: they start again from starter-scores.txt at each start.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -20,8 +21,15 @@ const VERSION = process.env.ARCADE_VERSION || 'dev';
 const STARTED = Date.now();
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
-// Only the coach may empty the board.
-const ADMIN_KEY = 'coach-reset-2026';
+// Only the coach may empty the board. The key comes from the environment, never from the code.
+// If no key is set, the reset is turned off.
+const ADMIN_KEY = process.env.ARCADE_ADMIN_KEY || '';
+
+// Compares two strings in a way that does not leak how many characters matched.
+function sameKey(sent) {
+  const a = Buffer.from(sent), b = Buffer.from(ADMIN_KEY);
+  return ADMIN_KEY !== '' && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 // The scores so far. The starter file has one "name,score" on each line.
 const scores = [];
@@ -54,12 +62,15 @@ const server = http.createServer(async (req, res) => {
     // The game sends a finished round as a form: name=Mia&score=104
     if (req.method === 'POST' && url.pathname === '/api/scores') {
       const form = new URLSearchParams(await readBody(req));
-      const entry = addScore(scores, form.get('name') || '', form.get('score'));
+      // A score must be a whole number from 0 to 9999. The browser's checks do not count.
+      const score = form.get('score') || '';
+      if (!/^\d{1,4}$/.test(score)) return json(res, 400, { error: 'The score must be a whole number.' });
+      const entry = addScore(scores, form.get('name') || '', score);
       return json(res, 200, { saved: entry, board: topScores(scores) });
     }
     // The coach's button: empty the board and start again from the starter scores.
     if (req.method === 'POST' && url.pathname === '/api/admin/reset') {
-      if (req.headers['x-admin-key'] !== ADMIN_KEY) return json(res, 403, { error: 'Only the coach can do that.' });
+      if (!sameKey(String(req.headers['x-admin-key'] || ''))) return json(res, 403, { error: 'Only the coach can do that.' });
       loadStarter();
       return json(res, 200, { ok: true, board: topScores(scores) });
     }
